@@ -1,3 +1,4 @@
+import type { Lang } from "@/game/i18n";
 import type { ConclusionResult, ConclusionSubmission, TableSchema } from "@/game/types";
 import type { InvestigationAPI, QueryResponse } from "./types";
 
@@ -6,8 +7,8 @@ import type { InvestigationAPI, QueryResponse } from "./types";
 // parsing/validation, SQLite for execution, clue rules server-side).
 //
 // Expected endpoints (all JSON):
-//   GET  {base}/cases/{caseId}/schema/       -> TableSchema[]
-//   POST {base}/cases/{caseId}/query/        {sql}                 -> QueryResponse
+//   GET  {base}/cases/{caseId}/schema/?lang= -> TableSchema[]
+//   POST {base}/cases/{caseId}/query/        {sql, lang}           -> QueryResponse
 //   POST {base}/cases/{caseId}/derive/       {discovered}          -> {clues: string[]}
 //   POST {base}/cases/{caseId}/conclusion/   {submission, discovered} -> ConclusionResult
 //
@@ -28,15 +29,15 @@ export class HttpInvestigationAPI implements InvestigationAPI {
     return (await res.json()) as T;
   }
 
-  getSchema(caseId: string) {
-    return this.request<TableSchema[]>(`/cases/${caseId}/schema/`);
+  getSchema(caseId: string, lang: Lang) {
+    return this.request<TableSchema[]>(`/cases/${caseId}/schema/?lang=${lang}`);
   }
 
-  async runQuery(caseId: string, sql: string): Promise<QueryResponse> {
+  async runQuery(caseId: string, sql: string, lang: Lang): Promise<QueryResponse> {
     try {
       return await this.request<QueryResponse>(`/cases/${caseId}/query/`, {
         method: "POST",
-        body: JSON.stringify({ sql }),
+        body: JSON.stringify({ sql, lang }),
       });
     } catch (e) {
       return { ok: false, kind: "unavailable", error: `Records server unreachable (${(e as Error).message}).` };

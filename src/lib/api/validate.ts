@@ -1,6 +1,8 @@
 // Client-side stand-in for the SQLGlot validation step the Django backend will
 // perform: one read-only statement (SELECT / WITH), comments allowed.
 
+import { translate, type Lang } from "@/game/i18n";
+
 export type ValidationResult = { ok: true; sql: string } | { ok: false; error: string; hint?: string };
 
 const FORBIDDEN = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|DETACH|PRAGMA|VACUUM|REINDEX|TRUNCATE)\b/i;
@@ -38,24 +40,18 @@ function skeleton(sql: string): string {
   return out;
 }
 
-export function validateQuery(input: string): ValidationResult {
+export function validateQuery(input: string, lang: Lang): ValidationResult {
   const sql = input.trim();
   const sk = skeleton(sql).trim();
-  if (!sk) return { ok: false, error: "The terminal is waiting for a query.", hint: "Try: SELECT * FROM persons;" };
+  const empty = { ok: false as const, error: translate(lang, "errEmpty"), hint: translate(lang, "errEmptyHint") };
+  if (!sk) return empty;
 
   const statements = sk.split(";").map((s) => s.trim()).filter(Boolean);
-  if (statements.length > 1) {
-    return { ok: false, error: "One query at a time, detective.", hint: "Run each statement separately." };
-  }
+  if (statements.length === 0) return empty;
+  if (statements.length > 1) return { ok: false, error: translate(lang, "errOne") };
   const first = statements[0].split(/\s+/)[0].toUpperCase();
-  if (first !== "SELECT" && first !== "WITH") {
-    return {
-      ok: false,
-      error: `${first} is not permitted. The records system is read-only.`,
-      hint: "Investigations start with SELECT.",
-    };
+  if ((first !== "SELECT" && first !== "WITH") || FORBIDDEN.test(statements[0])) {
+    return { ok: false, error: translate(lang, "errReadOnly"), hint: translate(lang, "errEmptyHint") };
   }
-  const bad = statements[0].match(FORBIDDEN);
-  if (bad) return { ok: false, error: `${bad[1].toUpperCase()} is not permitted. The records system is read-only.` };
   return { ok: true, sql };
 }

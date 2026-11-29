@@ -1,14 +1,44 @@
+import { localize, type Lang, type Localizable } from "@/game/i18n";
 import type { CaseDefinition } from "@/game/types";
-import { CASE_014 } from "./case014";
+import { LEVEL_0 } from "./level0";
+import { LEVEL_1 } from "./level1";
 
-export const CASES: Record<string, CaseDefinition> = {
-  [CASE_014.id]: CASE_014,
+// Case 014 (The Missing Ledger) is kept in ./case014 for reference only; it was
+// written for the earlier, more complex game and is not playable here.
+const CASES: Record<string, Localizable<CaseDefinition>> = {
+  "level-0": LEVEL_0,
+  "level-1": LEVEL_1,
 };
 
-export function getCase(id: string): CaseDefinition {
-  const c = CASES[id];
-  if (!c) throw new Error(`Unknown case ${id}`);
+const cache = new Map<string, CaseDefinition>();
+
+export function getCase(id: string, lang: Lang): CaseDefinition {
+  const raw = CASES[id];
+  if (!raw) throw new Error(`Unknown case ${id}`);
+  const key = `${id}:${lang}`;
+  let c = cache.get(key);
+  if (!c) {
+    c = localize<CaseDefinition>(raw, lang);
+    cache.set(key, c);
+  }
   return c;
 }
 
-export const ACTIVE_CASE = CASE_014;
+export const CASE_IDS = Object.keys(CASES);
+
+/**
+ * The case to play. Until there is a case selection screen, pick one with the
+ * address: /?case=level-1. Unknown or missing values open level 0.
+ * (The game renders only in the browser, so window is always defined here.)
+ */
+function pickCase(): string {
+  try {
+    const wanted = new URLSearchParams(window.location.search).get("case");
+    if (wanted && wanted in CASES) return wanted;
+  } catch {
+    /* no window: fall back */
+  }
+  return "level-0";
+}
+
+export const ACTIVE_CASE_ID = pickCase();

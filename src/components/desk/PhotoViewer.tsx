@@ -7,7 +7,7 @@ import { sfx } from "@/lib/sfx";
 import { PhotoScene } from "./DeskArt";
 
 export function PhotoViewer({ id }: { id: string }) {
-  const { caseDef, closeOverlay, readItem, openOverlay } = useGame();
+  const { caseDef, closeOverlay, readItem, openOverlay, t } = useGame();
   const [flipped, setFlipped] = useState(false);
   const idx = caseDef.photos.findIndex((p) => p.id === id);
   const photo = caseDef.photos[idx];
@@ -35,11 +35,11 @@ export function PhotoViewer({ id }: { id: string }) {
         ) : (
           <div className="min-h-[300px] flex flex-col justify-between">
             <div className="text-[12px] tracking-[0.2em] opacity-60" style={{ fontFamily: "var(--font-typewriter)" }}>
-              B.P.D. PHOTO LAB · EXHIBIT {idx + 1}
+              TRACE · {t("photo").toUpperCase()} {idx + 1}
             </div>
             <p className="handwriting text-[30px] leading-tight my-10">{photo.back}</p>
             <div className="text-[12px] opacity-60" style={{ fontFamily: "var(--font-typewriter)" }}>
-              15 JUNE 1952 · 1100 FRONT ST.
+              {caseDef.briefing.location}
             </div>
           </div>
         )}
@@ -52,18 +52,20 @@ export function PhotoViewer({ id }: { id: string }) {
               setFlipped((f) => !f);
             }}
           >
-            {flipped ? "Turn face up" : "Turn over"}
+            {flipped ? t("turnBack") : t("turnOver")}
           </button>
-          <button
-            type="button"
-            className="paper-btn"
-            onClick={() => {
-              sfx.paper();
-              openOverlay({ type: "photo", id: next.id });
-            }}
-          >
-            Next photo →
-          </button>
+          {caseDef.photos.length > 1 && (
+            <button
+              type="button"
+              className="paper-btn"
+              onClick={() => {
+                sfx.paper();
+                openOverlay({ type: "photo", id: next.id });
+              }}
+            >
+              {t("nextPhoto")}
+            </button>
+          )}
         </div>
       </figure>
     </Overlay>

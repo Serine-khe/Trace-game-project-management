@@ -1,26 +1,28 @@
+import type { UIKey } from "@/game/i18n";
 import type { CaseDefinition, ClueCategory } from "@/game/types";
 
 export const CATEGORY_ORDER: ClueCategory[] = ["opportunity", "contradiction", "motive", "alibi", "context"];
 
-export const CATEGORY_LABEL: Record<ClueCategory, string> = {
-  opportunity: "Opportunity",
-  contradiction: "Contradiction",
-  motive: "Motive",
-  alibi: "Alibi",
-  context: "Background",
+export const CATEGORY_KEY: Record<ClueCategory, UIKey> = {
+  opportunity: "catOpportunity",
+  contradiction: "catContradiction",
+  motive: "catMotive",
+  alibi: "catAlibi",
+  context: "catContext",
 };
 
-export function describeSource(source: string, caseDef: CaseDefinition): string {
-  if (source === "deduction") return "your deduction";
-  if (source.startsWith("query:")) return `terminal, query #${source.slice(6)}`;
-  if (source.startsWith("statement:")) return `statement ${source.slice(10)}`;
+/** Which proof boxes a case asks for. */
+export const proofSlots = (caseDef: CaseDefinition): ClueCategory[] =>
+  caseDef.conclusion.proofs ?? ["opportunity", "contradiction", "motive"];
+
+export function sourceKey(source: string, caseDef: CaseDefinition): UIKey {
+  if (source.startsWith("query:")) return "srcQuery";
   if (source.startsWith("document:")) {
     const id = source.slice(9);
-    if (id === "briefing") return "case file";
-    const doc = caseDef.documents.find((d) => d.id === id);
-    if (doc) return doc.deskLabel.toLowerCase();
-    const photo = caseDef.photos.find((p) => p.id === id);
-    if (photo) return "photograph";
+    if (id === "briefing") return "srcFile";
+    if (id.startsWith("person:")) return "srcPerson";
+    if (caseDef.photos.some((p) => p.id === id)) return "srcPhoto";
+    return "srcPaper";
   }
-  return source;
+  return "srcDeduction";
 }

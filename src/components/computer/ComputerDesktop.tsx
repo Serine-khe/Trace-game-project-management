@@ -2,55 +2,45 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useGame, type AppId } from "@/game/GameContext";
-import { ApplicationWindow } from "./ApplicationWindow";
-import { AppGlyph, DesktopIcon } from "./DesktopIcon";
-import { CaseRecordsApp } from "./apps/CaseRecordsApp";
-import { PersonsOfInterestApp } from "./apps/PersonsOfInterestApp";
-import { WitnessStatementsApp } from "./apps/WitnessStatementsApp";
-import { LocationsApp } from "./apps/LocationsApp";
-import { EvidenceApp } from "./apps/EvidenceApp";
+import type { UIKey } from "@/game/i18n";
 import { SQLTerminal } from "@/components/sql/SQLTerminal";
+import { Mission } from "@/components/ui/Mission";
+import { ApplicationWindow } from "./ApplicationWindow";
+import { DesktopIcon, PixelIcon } from "./DesktopIcon";
+import { CluesApp } from "./apps/CluesApp";
+import { PeopleApp } from "./apps/PeopleApp";
 
-const APPS: { id: AppId; label: string; title: string }[] = [
-  { id: "records", label: "Case Records", title: "CASE RECORDS · DATABASE CATALOGUE" },
-  { id: "persons", label: "Persons of Interest", title: "PERSONS OF INTEREST" },
-  { id: "statements", label: "Witness Statements", title: "WITNESS STATEMENTS" },
-  { id: "locations", label: "Locations & Access Logs", title: "LOCATIONS & ACCESS LOGS" },
-  { id: "terminal", label: "SQL Terminal", title: "SQL TERMINAL · RECORDS QUERY" },
-  { id: "evidence", label: "Evidence", title: "EVIDENCE LOG" },
+const APPS: { id: AppId; key: UIKey }[] = [
+  { id: "people", key: "appPeople" },
+  { id: "terminal", key: "appTerminal" },
+  { id: "clues", key: "appClues" },
 ];
 
 function AppBody({ id }: { id: AppId }) {
   switch (id) {
-    case "records":
-      return <CaseRecordsApp />;
-    case "persons":
-      return <PersonsOfInterestApp />;
-    case "statements":
-      return <WitnessStatementsApp />;
-    case "locations":
-      return <LocationsApp />;
+    case "people":
+      return <PeopleApp />;
     case "terminal":
       return <SQLTerminal />;
-    case "evidence":
-      return <EvidenceApp />;
+    case "clues":
+      return <CluesApp />;
   }
 }
 
-function useClock() {
+function useClock(date: string) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = window.setInterval(() => setNow(new Date()), 15000);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(() => setNow(new Date()), 15000);
+    return () => window.clearInterval(timer);
   }, []);
-  return `MON 16 JUN 1952 · ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  return `${date} · ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }
 
 export function ComputerDesktop({ onPowerOff }: { onPowerOff: () => void }) {
-  const { state, dispatch, openApp, setScreenBounds } = useGame();
+  const { caseDef, state, dispatch, openApp, setScreenBounds, t } = useGame();
   const area = useRef<HTMLDivElement>(null);
   const [bounds, setBounds] = useState({ w: 1000, h: 600 });
-  const clock = useClock();
+  const clock = useClock(caseDef.clockDate ?? "");
 
   useEffect(() => {
     const el = area.current;
@@ -72,17 +62,20 @@ export function ComputerDesktop({ onPowerOff }: { onPowerOff: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || state.overlay) return;
       const target = e.target as HTMLElement;
-      if (target.closest(".cm-editor") && document.querySelector(".cm-tooltip-autocomplete")) return;
+      // Esc while typing a query only closes the suggestion list, never the window.
+      if (target.closest(".cm-editor")) return;
       if (top) dispatch({ type: "CLOSE_WINDOW", id: top.id });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [top, state.overlay, dispatch]);
 
-  const evidenceCount = Object.keys(state.discovered).length;
+  const clueCount = Object.keys(state.discovered).length;
+  const label = (id: AppId) => t(APPS.find((a) => a.id === id)!.key);
 
   return (
     <div className="os">
+      <Mission computer />
       <div className="os-desktop" ref={area}>
         <svg className="os-seal" viewBox="0 0 200 200" aria-hidden>
           <g fill="none" stroke="#f2b45a" strokeWidth="2">
@@ -90,41 +83,35 @@ export function ComputerDesktop({ onPowerOff }: { onPowerOff: () => void }) {
             <circle cx="100" cy="98" r="44" />
             <circle cx="100" cy="98" r="38" />
           </g>
-          <text x="100" y="94" textAnchor="middle" fill="#f2b45a" fontSize="14" fontFamily="var(--font-crt)" letterSpacing="2">BAYPORT</text>
-          <text x="100" y="110" textAnchor="middle" fill="#f2b45a" fontSize="11" fontFamily="var(--font-crt)" letterSpacing="2">POLICE · 1887</text>
+          <text x="100" y="94" textAnchor="middle" fill="#f2b45a" fontSize="14" fontFamily="var(--font-crt)" letterSpacing="2">TRACE</text>
+          <text x="100" y="110" textAnchor="middle" fill="#f2b45a" fontSize="11" fontFamily="var(--font-crt)" letterSpacing="2">ALGER · 1986</text>
         </svg>
 
         <div className="os-icons">
           {APPS.map((a) => (
-            <DesktopIcon key={a.id} id={a.id} label={a.label} badge={a.id === "evidence" ? evidenceCount : undefined} onOpen={() => openApp(a.id)} />
+            <DesktopIcon key={a.id} id={a.id} label={t(a.key)} badge={a.id === "clues" ? clueCount : undefined} onOpen={() => openApp(a.id)} />
           ))}
         </div>
 
         {state.windows.length === 0 && (
           <div className="absolute right-5 bottom-4 text-right text-[12px] os-dim leading-relaxed pointer-events-none max-w-[340px] max-sm:hidden">
-            BPD RECORDS SYSTEM · TRACE/OS v2.1
+            <span className="os-bright">{t("osReady")}</span>
             <br />
-            Case 52-014 is loaded. Browse the files, then open the
-            <br />
-            <span className="os-bright">SQL TERMINAL</span> to question the records.
+            {t("osTip")}
           </div>
         )}
 
-        {state.windows.map((w) => {
-          const app = APPS.find((a) => a.id === w.id)!;
-          return (
-            <ApplicationWindow key={w.id} win={w} title={app.title} focused={top?.id === w.id} bounds={bounds}>
-              <AppBody id={w.id} />
-            </ApplicationWindow>
-          );
-        })}
+        {state.windows.map((w) => (
+          <ApplicationWindow key={w.id} win={w} title={label(w.id).toUpperCase()} focused={top?.id === w.id} bounds={bounds}>
+            <AppBody id={w.id} />
+          </ApplicationWindow>
+        ))}
       </div>
 
       <footer className="os-taskbar">
         <span className="os-taskbar__brand">TRACE</span>
         <div className="flex gap-1.5 flex-1 min-w-0 overflow-hidden">
           {state.windows.map((w) => {
-            const app = APPS.find((a) => a.id === w.id)!;
             const active = top?.id === w.id;
             return (
               <button
@@ -132,22 +119,17 @@ export function ComputerDesktop({ onPowerOff }: { onPowerOff: () => void }) {
                 type="button"
                 className={`os-task ${active ? "is-active" : ""}`}
                 onClick={() => (active ? dispatch({ type: "MINIMIZE", id: w.id }) : dispatch({ type: "FOCUS_WINDOW", id: w.id }))}
-                title={app.label}
+                title={label(w.id)}
               >
-                <span className="inline-block w-[14px] h-[14px] align-[-2px] mr-1.5">
-                  <AppGlyph id={w.id} />
-                </span>
-                {app.label}
+                <PixelIcon id={w.id} size={20} />
+                {label(w.id)}
               </button>
             );
           })}
         </div>
-        <button type="button" className="os-task" onClick={() => openApp("evidence")} title="Evidence log">
-          ◆ {evidenceCount}
-        </button>
-        <span className="os-dim text-[12px] whitespace-nowrap max-sm:hidden">{clock}</span>
-        <button type="button" className="os-btn" onClick={onPowerOff} title="Switch off and return to the desk">
-          ⏻ DESK
+        <span className="os-clock max-sm:hidden">{clock}</span>
+        <button type="button" className="os-btn" onClick={onPowerOff} title={t("backToDesk")}>
+          ⏻ {t("desk")}
         </button>
       </footer>
     </div>

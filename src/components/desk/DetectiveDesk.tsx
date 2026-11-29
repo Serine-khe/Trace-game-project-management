@@ -1,58 +1,136 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/game/GameContext";
+import type { UIKey } from "@/game/i18n";
+import { catForCase } from "@/game/cats";
+import { LangSwitch } from "@/components/ui/LangSwitch";
+import { Mission } from "@/components/ui/Mission";
 import { sfx } from "@/lib/sfx";
-import { DeskObject } from "./DeskObject";
-import {
-  DeskSurface,
-  FolderArt,
-  KeyboardArt,
-  LampArt,
-  MagnifierArt,
-  MemoArt,
-  MessageSlipArt,
-  MonitorArt,
-  MouseArt,
-  MugArt,
-  NameplateArt,
-  NotebookArt,
-  PhoneArt,
-  PhotoArt,
-  ReportArt,
-} from "./DeskArt";
+import { DeskObject, type LabelPos } from "./DeskObject";
+import { FennecArt, PhotoScene } from "./DeskArt";
 
+// The desk follows the Figma frame "Desk/Scene" (1600 x 900). Every object is
+// placed by its centre, its size and its rotation, exactly as in Figma.
 const STAGE_W = 1600;
-const STAGE_H = 1000;
+const STAGE_H = 900;
+const ART = "/art/";
 
-const MUG_LINES = [
-  "Cold. Like the trail.",
-  "Third cup since six. Still tastes like the precinct.",
-  "The coffee's gone. The case hasn't.",
+const MUG_LINES: UIKey[] = ["coffee1", "coffee2", "coffee3"];
+
+interface Place {
+  cx: number;
+  cy: number;
+  w: number;
+  h: number;
+  rot?: number;
+  label?: LabelPos;
+}
+const box = ({ cx, cy, w, h }: Place) => ({ x: cx - w / 2, y: cy - h / 2, w, h });
+
+// Figma slots. Papers and photos fill the slots in order, so a case with one
+// photo and one paper leaves the rest of the desk calm.
+const PHOTO_SLOTS: Place[] = [
+  { cx: 150, cy: 176, w: 236, h: 168, rot: -9, label: "bottom-start" },
+  { cx: 376, cy: 182, w: 236, h: 168, rot: 6, label: "bottom" },
+  { cx: 262, cy: 298, w: 236, h: 168, rot: -3.5, label: "bottom" },
+];
+const PAPER_SLOTS: Place[] = [
+  { cx: 148, cy: 572, w: 215, h: 285, rot: -9, label: "top-start" },
+  { cx: 358, cy: 566, w: 215, h: 275, rot: 6, label: "top" },
 ];
 
-const PHOTO_LAYOUT: Record<string, { x: number; y: number; rot: number; z: number }> = {
-  "photo-building": { x: 40, y: 46, rot: -8, z: 3 },
-  "photo-cabinet": { x: 250, y: 64, rot: 5, z: 4 },
-  "photo-door": { x: 140, y: 214, rot: -2.5, z: 5 },
-};
+const P = {
+  coffee: { cx: 122, cy: 782, w: 185, h: 193, label: "top-start" },
+  magnifier: { cx: 463, cy: 352, w: 118, h: 137 },
+  keyboard: { cx: 790, cy: 496, w: 510, h: 268, rot: -3 },
+  monitor: { cx: 800, cy: 160, w: 520, h: 501, label: "bottom" },
+  folder: { cx: 1232, cy: 522, w: 360, h: 292, rot: -5 },
+  phone: { cx: 1490, cy: 700, w: 320, h: 238, rot: 9, label: "top-end" },
+  notebook: { cx: 1222, cy: 742, w: 205, h: 263, rot: 10 },
+  lamp: { cx: 1470, cy: 212, w: 322, h: 303, rot: 25, label: "bottom-end" },
+  pencil: { cx: 965, cy: 705, w: 120, h: 116, rot: -14 },
+  clipA: { cx: 1085, cy: 385, w: 56, h: 45, rot: 20 },
+  clipB: { cx: 585, cy: 668, w: 24, h: 66, rot: -24 },
+  clipC: { cx: 330, cy: 805, w: 52, h: 47, rot: 30 },
+  eraser: { cx: 700, cy: 735, w: 62, h: 50, rot: 12 },
+  // empty wood between the monitor and the lamp, in the lamplight
+  minu: { cx: 1172, cy: 200, w: 184, h: 155, rot: -6, label: "bottom" },
+} satisfies Record<string, Place>;
 
-const DOC_LAYOUT: Record<string, { x: number; y: number; w: number; h: number; rot: number; z: number; sub: string }> = {
-  report: { x: 56, y: 450, w: 300, h: 380, rot: -6, z: 6, sub: "Ptl. Kowalski · 15 June" },
-  memo: { x: 270, y: 418, w: 290, h: 370, rot: 5, z: 7, sub: "Marlowe to Whitmore · 13 June" },
-  message: { x: 318, y: 790, w: 210, h: 150, rot: -9, z: 8, sub: "From Sgt. Brennan" },
-};
+function Img({ src, style }: { src: string; style?: CSSProperties }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={ART + src} alt="" draggable={false} className="desk-img" style={style} />;
+}
+
+/** Decorative desk items: no clicks, no labels. */
+function Decor({ place, src, shadow = "low" }: { place: Place; src: string; shadow?: "low" | "high" }) {
+  const b = box(place);
+  return (
+    <div
+      className={`desk-decor desk-shadow--${shadow}`}
+      style={{ left: b.x, top: b.y, width: b.w, height: b.h, transform: `rotate(${place.rot ?? 0}deg)` }}
+      aria-hidden
+    >
+      <Img src={src} />
+    </div>
+  );
+}
+
+function Obj({
+  place,
+  children,
+  shadow = "high",
+  ...rest
+}: {
+  place: Place;
+  children: ReactNode;
+  shadow?: "low" | "high";
+  label: string;
+  sublabel?: string;
+  z?: number;
+  unread?: boolean;
+  onActivate?: () => void;
+  extra?: ReactNode;
+}) {
+  const b = box(place);
+  return (
+    <DeskObject {...rest} x={b.x} y={b.y} w={b.w} h={b.h} rotate={place.rot ?? 0} labelPos={place.label} className={`desk-shadow--${shadow}`}>
+      {children}
+    </DeskObject>
+  );
+}
 
 export function DetectiveDesk() {
-  const { caseDef, state, dispatch, openOverlay } = useGame();
+  const { caseDef, state, dispatch, openOverlay, t } = useGame();
   const [scale, setScale] = useState(1);
   const [zooming, setZooming] = useState(false);
   const [caption, setCaption] = useState<string | null>(null);
   const captionTimer = useRef<number | undefined>(undefined);
   const mugIdx = useRef(0);
+  const cat = catForCase(caseDef);
+  const catIdx = useRef(0);
+  const [hasCat, setHasCat] = useState(false);
+
+  // The case's cat appears as soon as its picture exists in public/art.
+  useEffect(() => {
+    setHasCat(false);
+    const probe = new Image();
+    probe.onload = () => setHasCat(true);
+    probe.src = ART + cat.art;
+  }, [cat.art]);
+  const [fontsReady, setFontsReady] = useState(false);
 
   useEffect(() => {
-    const fit = () => setScale(Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H) * 1.0);
+    let alive = true;
+    document.fonts?.ready.then(() => alive && setFontsReady(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const fit = () => setScale(Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -67,7 +145,7 @@ export function DetectiveDesk() {
   };
 
   const unread = (id: string) => !state.readItems.includes(id);
-  const evidenceCount = Object.keys(state.discovered).length;
+  const clueCount = Object.keys(state.discovered).length;
 
   const open = (o: Parameters<typeof openOverlay>[0]) => {
     sfx.paper();
@@ -84,67 +162,77 @@ export function DetectiveDesk() {
   return (
     <div className="desk-root">
       <div className="desk-stage" style={{ ["--stage-scale" as string]: scale }}>
-        <div className={`desk-camera ${zooming ? "is-zooming" : "is-entering"}`}>
-          <DeskSurface />
+        <div className={`desk-camera ${zooming ? "is-zooming" : "is-entering"}`} data-fonts={fontsReady ? "ready" : "loading"}>
+          <Img src="desk.webp" style={{ position: "absolute", inset: 0, width: STAGE_W, height: STAGE_H, objectFit: "cover" }} />
 
-          <DeskObject label="Magnifying glass" x={436} y={300} w={140} h={140} rotate={24} z={2} decorative>
-            <MagnifierArt />
-          </DeskObject>
+          {/* evidence prints */}
+          {caseDef.photos.slice(0, PHOTO_SLOTS.length).map((p, i) => (
+            <Obj
+              key={p.id}
+              place={PHOTO_SLOTS[i]}
+              shadow="low"
+              label={t("photo")}
+              sublabel={p.title}
+              z={3 + i}
+              unread={unread(p.id)}
+              onActivate={() => open({ type: "photo", id: p.id })}
+            >
+              <div className="desk-print">
+                <PhotoScene scene={p.scene} />
+              </div>
+            </Obj>
+          ))}
 
-          {caseDef.photos.map((p) => {
-            const l = PHOTO_LAYOUT[p.id];
-            return (
-              <DeskObject
-                key={p.id}
-                label="Photograph"
-                sublabel={p.title}
-                x={l.x}
-                y={l.y}
-                w={220}
-                h={196}
-                rotate={l.rot}
-                z={l.z}
-                unread={unread(p.id)}
-                onActivate={() => open({ type: "photo", id: p.id })}
-              >
-                <PhotoArt scene={p.scene} />
-              </DeskObject>
-            );
-          })}
+          <Decor place={P.magnifier} src="magnifier.webp" />
 
-          {caseDef.documents.map((d) => {
-            const l = DOC_LAYOUT[d.id];
-            return (
-              <DeskObject
-                key={d.id}
-                label={d.deskLabel}
-                sublabel={l.sub}
-                x={l.x}
-                y={l.y}
-                w={l.w}
-                h={l.h}
-                rotate={l.rot}
-                z={l.z}
-                unread={unread(d.id)}
-                onActivate={() => open({ type: "document", id: d.id })}
-              >
-                {d.kind === "memo" ? <MemoArt /> : d.kind === "report" ? <ReportArt /> : <MessageSlipArt />}
-              </DeskObject>
-            );
-          })}
+          {/* loose papers */}
+          {caseDef.documents.slice(0, PAPER_SLOTS.length).map((d, i) => (
+            <Obj
+              key={d.id}
+              place={PAPER_SLOTS[i]}
+              shadow="low"
+              label={d.deskLabel}
+              sublabel={d.title}
+              z={6 + i}
+              unread={unread(d.id)}
+              onActivate={() => open({ type: "document", id: d.id })}
+              extra={
+                d.fennec ? (
+                  <span className="desk-fennec" aria-hidden>
+                    <FennecArt />
+                  </span>
+                ) : undefined
+              }
+            >
+              <div className="desk-paper" key={String(fontsReady)}>
+                <Img src="paper.webp" />
+                <div className="desk-paper__text">
+                  <div className="desk-paper__head">{d.header}</div>
+                  <div className="desk-paper__rule" />
+                  {d.meta.map((m) => (
+                    <div key={m.label} className="desk-paper__meta">
+                      <span>{m.label}</span> {m.value}
+                    </div>
+                  ))}
+                  <div className="desk-paper__rule" />
+                  {d.body.map((line, k) => (
+                    <p key={k} className={k === 0 ? "desk-paper__line" : "desk-paper__hand"}>
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </Obj>
+          ))}
 
-          <DeskObject
-            label="Coffee"
-            sublabel="Bureau-issue, lukewarm"
-            x={36}
-            y={824}
-            w={180}
-            h={170}
-            rotate={-4}
+          <Obj
+            place={P.coffee}
+            label={t("coffee")}
+            sublabel={t("coffeeSub")}
             z={9}
             onActivate={() => {
               sfx.click();
-              say(MUG_LINES[mugIdx.current++ % MUG_LINES.length]);
+              say(t(MUG_LINES[mugIdx.current++ % MUG_LINES.length]));
             }}
             extra={
               <span className="steam" aria-hidden>
@@ -154,131 +242,144 @@ export function DetectiveDesk() {
               </span>
             }
           >
-            <MugArt />
-          </DeskObject>
+            <Img src="saucer.webp" />
+            <Img src="cup.webp" style={{ position: "absolute", left: 30, top: 37, width: 152, height: 122 }} />
+          </Obj>
 
-          <DeskObject label="Nameplate" x={640} y={928} w={280} h={60} z={2} decorative>
-            <NameplateArt />
-          </DeskObject>
+          {hasCat && (
+            <Obj
+              place={P.minu}
+              label={t(cat.name)}
+              sublabel={t("minuSub")}
+              z={5}
+              onActivate={() => {
+                sfx.meow(cat.sound, cat.voice);
+                say(t(cat.lines[catIdx.current++ % cat.lines.length]));
+              }}
+            >
+              <Img src={cat.art} style={{ objectFit: "contain" }} />
+            </Obj>
+          )}
 
-          <DeskObject
-            label="Records terminal"
-            sublabel="Switch on the machine"
-            x={545}
-            y={18}
-            w={470}
-            h={490}
-            z={4}
-            onActivate={goToComputer}
-          >
-            <MonitorArt solved={state.solved} />
-          </DeskObject>
+          <Obj place={P.keyboard} label={t("computer")} sublabel={t("turnOn")} z={4} onActivate={goToComputer}>
+            <Img src="keyboard.webp" />
+          </Obj>
 
-          <DeskObject label="Keyboard" sublabel="Use the terminal" x={548} y={588} w={420} h={146} z={5} onActivate={goToComputer}>
-            <KeyboardArt />
-          </DeskObject>
+          <Obj place={P.monitor} label={t("computer")} sublabel={t("turnOn")} z={5} onActivate={goToComputer}>
+            <Img src="monitor.webp" />
+            <div className="desk-glass" key={String(fontsReady)}>
+              <p className="desk-glass__title">TRACE/OS</p>
+              <p>{t(state.solved ? "monitorClosed" : "monitorOpen", { n: caseDef.number })}</p>
+              <p>
+                {t("monitorClick")} <span className="blink">▌</span>
+              </p>
+            </div>
+          </Obj>
 
-          <DeskObject label="Mouse" x={986} y={606} w={56} h={94} rotate={8} z={5} decorative>
-            <MouseArt />
-          </DeskObject>
-
-          <DeskObject
-            label="Desk lamp"
-            sublabel={state.lampOn ? "Switch off" : "Switch on"}
-            x={1250}
-            y={4}
-            w={320}
-            h={370}
-            z={3}
-            onActivate={() => {
-              sfx.click();
-              dispatch({ type: "TOGGLE_LAMP" });
-            }}
-          >
-            <LampArt on={state.lampOn} />
-          </DeskObject>
-
-          <DeskObject
-            label="Case file"
-            sublabel="No. 52-014 · The Missing Ledger"
-            x={1046}
-            y={420}
-            w={380}
-            h={280}
-            rotate={-5}
+          <Obj
+            place={P.folder}
+            label={t("caseFile")}
+            sublabel={caseDef.title}
             z={6}
             unread={unread("briefing")}
             onActivate={() => open({ type: "casefile" })}
           >
-            <FolderArt />
-          </DeskObject>
+            <Img src="folder.webp" />
+            <span className="desk-folder__tab" key={`tab-${fontsReady}`}>{caseDef.number}</span>
+            <span className="desk-folder__label" key={`label-${fontsReady}`}>
+              <span>{t("caseNo", { n: caseDef.number }).toUpperCase()}</span>
+              <span className="desk-folder__title">{caseDef.title.toUpperCase()}</span>
+              <span className="desk-folder__unit">ALGER · 1986</span>
+            </span>
+            <span className="desk-folder__stamp" key={`stamp-${fontsReady}`}>{t("secret").toUpperCase()}</span>
+          </Obj>
 
-          <DeskObject
-            label="Telephone"
-            sublabel="Ring Sgt. Brennan for a hint"
-            x={1398}
-            y={470}
-            w={210}
-            h={190}
-            rotate={9}
-            z={5}
+          <Obj
+            place={P.notebook}
+            label={t("notebook")}
+            sublabel={t("notebookSub", { n: clueCount })}
+            z={7}
+            onActivate={() => open({ type: "notebook" })}
+          >
+            <Img src="notebook.webp" />
+            <span className="desk-notebook__title" key={`notes-${fontsReady}`}>
+              NOTES
+            </span>
+          </Obj>
+
+          <Obj
+            place={P.phone}
+            label={t("phone")}
+            sublabel={t("phoneSub")}
+            z={6}
             onActivate={() => {
               sfx.ring();
               openOverlay({ type: "phone" });
             }}
           >
-            <PhoneArt />
-          </DeskObject>
+            <Img src="phone.webp" />
+          </Obj>
 
-          <DeskObject
-            label="Notebook"
-            sublabel={`Evidence & hypotheses · ${evidenceCount} entries`}
-            x={1130}
-            y={728}
-            w={250}
-            h={310}
-            rotate={7}
-            z={7}
-            onActivate={() => open({ type: "notebook" })}
+          <Decor place={P.pencil} src="pencil.webp" />
+          <Decor place={P.clipA} src="clip-a.webp" />
+          <Decor place={P.clipB} src="clip-b.webp" />
+          <Decor place={P.clipC} src="clip-c.webp" />
+          <Decor place={P.eraser} src="eraser.webp" />
+
+          <Obj
+            place={P.lamp}
+            label={t("lamp")}
+            sublabel={state.lampOn ? t("lampOff") : t("lampOn")}
+            z={8}
+            onActivate={() => {
+              sfx.click();
+              dispatch({ type: "TOGGLE_LAMP" });
+            }}
           >
-            <NotebookArt />
-          </DeskObject>
+            <Img src={state.lampOn ? "lamp-on.webp" : "lamp-off.webp"} style={{ transform: "scaleY(-1)" }} />
+          </Obj>
 
-          {/* lighting */}
-          <div className="desk-blinds" />
-          <div className="desk-light desk-light--lamp" style={{ opacity: state.lampOn ? 1 : 0 }} />
-          <div className="desk-light desk-light--dark" style={{ opacity: state.lampOn ? 0 : 1 }} />
-          <div className="desk-light desk-light--shade" />
+          {/* lighting, above the objects (Figma: "Lighting (above objects)") */}
+          <div className="desk-lighting desk-lighting--on" style={{ opacity: state.lampOn ? 1 : 0 }} aria-hidden>
+            <div className="lit lit--wall" />
+            <div className="lit lit--pool" />
+            <div className="lit lit--bloom" />
+            <div className="lit lit--falloff" />
+            <div className="lit lit--screen" />
+            <div className="lit lit--left" />
+          </div>
+          <div className="desk-lighting" style={{ opacity: state.lampOn ? 0 : 1 }} aria-hidden>
+            <div className="lit lit--dark" />
+            <div className="lit lit--screen-off" />
+          </div>
+          <div className="desk-grain" aria-hidden />
         </div>
         <div className={`desk-blackout ${zooming ? "on" : ""}`} />
       </div>
 
       <div className="desk-hud" style={{ top: 14, left: 14 }}>
         <div className="hud-plate">
-          <strong>TRACE</strong> · CASE 52-014 · THE MISSING LEDGER
+          <strong>TRACE</strong> · {caseDef.title.toUpperCase()}
         </div>
       </div>
       <div className="desk-hud" style={{ top: 14, right: 14 }}>
         <span className="hud-btn" aria-live="polite">
-          Evidence · {evidenceCount}
-          {state.solved ? " · CLOSED" : ""}
+          {t("clues")} · {clueCount}
+          {state.solved ? ` · ${t("closed")}` : ""}
         </span>
+        <LangSwitch className="hud-btn" />
         <button type="button" className="hud-btn" onClick={() => dispatch({ type: "TOGGLE_MUTE" })} aria-pressed={!state.muted}>
-          Sound · {state.muted ? "off" : "on"}
+          {state.muted ? t("soundOff") : t("soundOn")}
         </button>
       </div>
 
-      {/* Compact access bar for small screens; on desktop the desk itself is the menu. */}
-      <nav className="desk-hud desk-quickbar" style={{ bottom: 12, left: 12, right: 12, justifyContent: "center", flexWrap: "wrap" }}>
-        <button className="hud-btn" onClick={() => open({ type: "casefile" })}>Case file</button>
-        <button className="hud-btn" onClick={() => open({ type: "notebook" })}>Notebook</button>
-        <button className="hud-btn" onClick={goToComputer}>Terminal</button>
-      </nav>
+      <Mission />
+
 
       {caption && (
         <div
           role="status"
-          className="fixed left-1/2 -translate-x-1/2 bottom-16 z-[70] px-5 py-2 text-[15px]"
+          className="fixed left-1/2 -translate-x-1/2 bottom-28 z-[70] px-5 py-2 text-[15px]"
           style={{ fontFamily: "var(--font-typewriter)", color: "#ecdcb6", background: "rgba(10,6,3,0.82)", border: "1px solid rgba(236,220,182,0.25)" }}
         >
           {caption}

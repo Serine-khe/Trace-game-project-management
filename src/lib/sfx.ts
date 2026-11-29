@@ -53,6 +53,34 @@ function tone(freq: number, duration: number, { type = "sine" as OscillatorType,
   o.stop(t + duration + 0.05);
 }
 
+// Recorded sounds, loaded once and kept decoded.
+const buffers = new Map<string, Promise<AudioBuffer>>();
+
+async function playFile(url: string, gain: number) {
+  const a = ac();
+  if (!a) return;
+  let p = buffers.get(url);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((data) => a.decodeAudioData(data));
+    p.catch(() => buffers.delete(url));
+    buffers.set(url, p);
+  }
+  const buffer = await p;
+  const src = a.createBufferSource();
+  src.buffer = buffer;
+  // a little variety, so Minu does not sound like a machine
+  src.playbackRate.value = 0.94 + Math.random() * 0.12;
+  const g = a.createGain();
+  g.gain.value = gain;
+  src.connect(g).connect(a.destination);
+  src.start();
+}
+
 export const sfx = {
   setMuted(m: boolean) {
     muted = m;
@@ -95,5 +123,46 @@ export const sfx = {
   stamp() {
     noise(0.12, { freq: 250, type: "lowpass", gain: 0.25 });
     tone(70, 0.15, { gain: 0.12 });
+  },
+  /** A cat's meow: its recording (La Sonothèque), or a synthesized meow in its own voice if the file is missing. */
+  meow(file = "/sfx/minu-meow.wav", voice?: { pitch: number; length: number }) {
+    void playFile(file, 0.35).catch(() => sfx.synthMeow(voice));
+  },
+  /** A small synthesized "meow": the pitch rises then falls, and the vowel moves from "ee" to "ow". */
+  synthMeow(voice: { pitch: number; length: number } = { pitch: 560, length: 0.66 }) {
+    const a = ac();
+    if (!a) return;
+    const t = a.currentTime;
+    const len = voice.length * (0.94 + Math.random() * 0.18);
+    const base = voice.pitch * (0.93 + Math.random() * 0.16);
+    const o = a.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(base * 0.85, t);
+    o.frequency.linearRampToValueAtTime(base * 1.35, t + len * 0.35);
+    o.frequency.exponentialRampToValueAtTime(base * 0.7, t + len);
+    const vib = a.createOscillator();
+    const vibGain = a.createGain();
+    vib.frequency.value = 7;
+    vibGain.gain.value = 9;
+    vib.connect(vibGain).connect(o.frequency);
+    const mouth = a.createBiquadFilter();
+    mouth.type = "bandpass";
+    mouth.Q.value = 4;
+    mouth.frequency.setValueAtTime(2300, t);
+    mouth.frequency.linearRampToValueAtTime(1500, t + len * 0.4);
+    mouth.frequency.exponentialRampToValueAtTime(700, t + len);
+    const soft = a.createBiquadFilter();
+    soft.type = "lowpass";
+    soft.frequency.value = 3800;
+    const g = a.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.06);
+    g.gain.setValueAtTime(0.22, t + len * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(mouth).connect(soft).connect(g).connect(a.destination);
+    o.start(t);
+    vib.start(t);
+    o.stop(t + len + 0.05);
+    vib.stop(t + len + 0.05);
   },
 };

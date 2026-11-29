@@ -21,41 +21,43 @@ interface Props {
   schema: Record<string, string[]>;
   onChange: (value: string) => void;
   onRun: () => void;
+  placeholderText: string;
+  label: string;
 }
 
 const amberTheme = EditorView.theme(
   {
     // No height here: theme classes are also copied onto the body-level tooltip
     // container, where height:100% would cover the page. Height is set in CSS.
-    "&": { color: "#f2b45a", backgroundColor: "transparent" },
-    ".cm-content": { caretColor: "#ffd99a", padding: "10px 0" },
-    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "#ffd99a", borderLeftWidth: "2px" },
-    ".cm-gutters": { backgroundColor: "#110b05", color: "#7d5a2a", border: "none", borderRight: "1px solid rgba(242,180,90,0.18)" },
-    ".cm-activeLine": { backgroundColor: "rgba(242,180,90,0.05)" },
-    ".cm-activeLineGutter": { backgroundColor: "rgba(242,180,90,0.08)", color: "#f2b45a" },
-    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "rgba(242,180,90,0.28) !important" },
-    ".cm-matchingBracket": { backgroundColor: "rgba(242,180,90,0.2)", outline: "1px solid rgba(242,180,90,0.5)" },
-    ".cm-placeholder": { color: "#7d5a2a" },
-    ".cm-tooltip": { backgroundColor: "#1a1209", border: "1px solid #a87634", color: "#f2b45a" },
+    "&": { color: "#8cc29a", backgroundColor: "transparent" },
+    ".cm-content": { caretColor: "#ffd08a", padding: "10px 0" },
+    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "#ffd08a", borderLeftWidth: "9px" },
+    ".cm-gutters": { backgroundColor: "#0b1b13", color: "#6a9c7a", border: "none", borderRight: "1px solid #27483a" },
+    ".cm-activeLine": { backgroundColor: "rgba(140,194,154,0.05)" },
+    ".cm-activeLineGutter": { backgroundColor: "rgba(140,194,154,0.08)", color: "#8cc29a" },
+    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "rgba(140,194,154,0.25) !important" },
+    ".cm-matchingBracket": { backgroundColor: "rgba(232,168,74,0.2)", outline: "1px solid rgba(232,168,74,0.5)" },
+    ".cm-placeholder": { color: "#6a9c7a" },
+    ".cm-tooltip": { backgroundColor: "#0b1b13", border: "1px solid #27483a", color: "#8cc29a" },
     ".cm-tooltip-autocomplete > ul > li": { fontFamily: "var(--font-plex), monospace", padding: "2px 8px" },
-    ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "#f2b45a", color: "#140d05" },
+    ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "#27483a", color: "#ffd08a" },
     ".cm-completionDetail": { color: "#a87634", fontStyle: "normal", marginLeft: "1em" },
   },
   { dark: true },
 );
 
 const amberHighlight = HighlightStyle.define([
-  { tag: t.keyword, color: "#ffe0a6", fontWeight: "600" },
+  { tag: t.keyword, color: "#ffd08a", fontWeight: "600" },
   { tag: [t.string, t.special(t.string)], color: "#cdd27e" },
   { tag: [t.number, t.bool, t.null], color: "#ff9e66" },
-  { tag: [t.lineComment, t.blockComment, t.comment], color: "#806440", fontStyle: "italic" },
-  { tag: [t.operator, t.compareOperator, t.logicOperator], color: "#ffcf86" },
-  { tag: [t.typeName, t.standard(t.name)], color: "#e6a35a" },
-  { tag: [t.propertyName, t.name, t.variableName], color: "#f2b45a" },
-  { tag: [t.punctuation, t.separator, t.paren], color: "#b98a48" },
+  { tag: [t.lineComment, t.blockComment, t.comment], color: "#6a9c7a", fontStyle: "italic" },
+  { tag: [t.operator, t.compareOperator, t.logicOperator], color: "#e8a84a" },
+  { tag: [t.typeName, t.standard(t.name)], color: "#e8a84a" },
+  { tag: [t.propertyName, t.name, t.variableName], color: "#8cc29a" },
+  { tag: [t.punctuation, t.separator, t.paren], color: "#6a9c7a" },
 ]);
 
-export const SqlEditor = forwardRef<SqlEditorHandle, Props>(function SqlEditor({ initialValue, schema, onChange, onRun }, ref) {
+export const SqlEditor = forwardRef<SqlEditorHandle, Props>(function SqlEditor({ initialValue, schema, onChange, onRun, placeholderText, label }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const onRunRef = useRef(onRun);
@@ -89,9 +91,9 @@ export const SqlEditor = forwardRef<SqlEditorHandle, Props>(function SqlEditor({
           sql({ dialect: SQLite, schema, upperCaseKeywords: true }),
           syntaxHighlighting(amberHighlight),
           amberTheme,
-          placeholder("Type a query… then press Ctrl+Enter"),
+          placeholder(placeholderText),
           EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ "aria-label": "SQL query editor", spellcheck: "false" }),
+          EditorView.contentAttributes.of({ "aria-label": label, spellcheck: "false" }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current(u.state.doc.toString());
           }),
@@ -105,7 +107,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, Props>(function SqlEditor({
     };
     // The editor is created once; schema rarely changes within a case.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(schema)]);
+  }, [JSON.stringify(schema), placeholderText]);
 
   useImperativeHandle(ref, () => ({
     getValue: () => view.current?.state.doc.toString() ?? "",

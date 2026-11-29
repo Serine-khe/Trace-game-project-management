@@ -1,3 +1,5 @@
+import type { LText } from "./i18n";
+
 // Shared domain types for TRACE cases. Case content (data, documents, clue
 // rules, solution) lives in src/game/cases/*; UI components only consume these.
 
@@ -43,17 +45,23 @@ export interface PersonProfile {
   id: number;
   name: string;
   occupation: string;
-  department: string;
+  department?: string;
   age: number;
-  records: string;
+  records?: string;
   known: string[];
+  /** Suspects get a card on the board and can be accused. Default: true. */
+  suspect?: boolean;
+  /** What this person says, shown on their card. */
+  says?: string;
+  /** Clues granted when the player reads their card. */
+  grants?: string[];
   /** Portrait variant for the procedurally drawn mugshot. */
-  portrait: { hair: "short" | "slick" | "wave" | "bald" | "bob" | "cap"; tone: number; hat?: boolean; glasses?: boolean; mustache?: boolean };
+  portrait: { hair: "short" | "slick" | "wave" | "bald" | "bob" | "cap" | "scarf"; tone: number; hat?: boolean; glasses?: boolean; mustache?: boolean };
 }
 
 export interface CaseDocument {
   id: string;
-  kind: "memo" | "report" | "message";
+  kind: "memo" | "report" | "message" | "receipt";
   title: string;
   deskLabel: string;
   header: string;
@@ -62,12 +70,14 @@ export interface CaseDocument {
   signature?: string;
   stamp?: string;
   grants?: string[];
+  /** Ammi Slimane's bronze fennec sits on the paper. */
+  fennec?: boolean;
 }
 
 export interface CasePhoto {
   id: string;
   title: string;
-  scene: "cabinet" | "door" | "building";
+  scene: "cabinet" | "door" | "building" | "shelf";
   caption: string;
   back: string;
   grants?: string[];
@@ -76,7 +86,20 @@ export interface CasePhoto {
 export interface Hint {
   title: string;
   text: string;
+  /** A hint that gives the full query costs one star. */
   sql?: string;
+}
+
+/** One step of the guided tutorial. */
+export interface TutorialStep {
+  text: string;
+  sql?: string;
+  done:
+    | { type: "read"; ids: string[] }
+    | { type: "booted" }
+    | { type: "query"; table: string }
+    | { type: "clue"; id: string }
+    | { type: "solved" };
 }
 
 export interface LocationInfo {
@@ -91,12 +114,12 @@ export interface Briefing {
   caseNo: string;
   title: string;
   incidentDate: string;
-  reported: string;
+  reported?: string;
   location: string;
-  department: string;
+  department?: string;
   supervisor: string;
   summary: string[];
-  initialEvidence: string[];
+  initialEvidence?: string[];
   personsOfInterest: { personId: number; note: string }[];
   objective: string;
   grants?: string[];
@@ -106,21 +129,34 @@ export interface CaseDefinition {
   id: string;
   number: string;
   title: string;
+  /** Intro card. */
+  place?: string;
+  teaser?: string;
+  /** Date shown in the computer's taskbar. */
+  clockDate?: string;
+  /** Shown when the case is solved. */
+  ending?: string[];
+  starters?: { label: string; sql: string }[];
+  tutorial?: TutorialStep[];
   briefing: Briefing;
   tables: TableDef[];
   persons: PersonProfile[];
   documents: CaseDocument[];
   photos: CasePhoto[];
-  locations: LocationInfo[];
+  locations?: LocationInfo[];
   clues: ClueDef[];
   /** Statement id -> clues granted when the player reads that statement. */
-  statementGrants: Record<string, string[]>;
+  statementGrants?: Record<string, string[]>;
   hints: Hint[];
   conclusion: ConclusionSpec;
+  /** The cat on the desk. Default: the cats take turns by level (see game/cats.ts). */
+  cat?: "minu" | "kate" | "simba";
 }
 
 export interface ConclusionSpec {
   question: string;
+  /** Proof boxes the player must fill. Default: there, lied, reason. */
+  proofs?: ClueCategory[];
   windows: { id: string; label: string }[];
 }
 
@@ -131,11 +167,14 @@ export interface ConclusionSubmission {
   windowId: string;
   evidenceIds: string[];
   explanation: string;
+  /** True if a phone hint gave the player a full query. */
+  usedFullHint?: boolean;
 }
 
 export interface ConclusionResult {
   verdict: "solved" | "insufficient" | "wrong_suspect";
   rating?: "Adequate" | "Solid" | "Airtight";
-  headline: string;
-  feedback: string[];
+  stars?: 1 | 2 | 3;
+  headline: LText;
+  feedback: LText[];
 }

@@ -1,3 +1,4 @@
+import type { LText } from "./i18n";
 import type { CellValue } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -29,7 +30,7 @@ export interface QueryRule {
    * Context that must ALSO be visible in the row (e.g. which door). When the
    * main predicates match but this does not, the player gets `needs.hint`.
    */
-  needs?: { pred: CellPredicate; hint: string; /** Also satisfied if the query text matches (e.g. a WHERE filter). */ sql?: RegExp };
+  needs?: { pred: CellPredicate; hint: LText; /** Also satisfied if the query text matches (e.g. a WHERE filter). */ sql?: RegExp };
 }
 
 export interface DerivedRule {
@@ -45,7 +46,7 @@ export interface DetectionResult {
   /** True when a clue was present but the result was too broad to notice it. */
   noisy: boolean;
   /** Nudges for results that are on the right track but missing context. */
-  hints: string[];
+  hints: LText[];
 }
 
 const norm = (v: CellValue): string => (v === null ? "\u0000NULL" : String(v));
@@ -63,6 +64,9 @@ export const contains = (text: string): CellPredicate => (cell) =>
 /** Cell equals the text exactly (case-insensitive). */
 export const equals = (text: string): CellPredicate => (cell) => cell.toLowerCase() === text.toLowerCase();
 
+/** Cell is one of these texts (e.g. the same statement in both languages). */
+export const oneOf = (...texts: string[]): CellPredicate => (cell) => texts.includes(cell);
+
 /** Numeric cell approximately equal to n. */
 export const approx = (n: number, tolerance = 0.01): CellPredicate => (cell) => {
   if (cell.trim() === "") return false;
@@ -79,7 +83,7 @@ export const nullIn = (columnHint: string): CellPredicate => (cell, column) =>
 export function detectClues(result: ResultSet, rules: QueryRule[]): DetectionResult {
   const clueIds = new Set<string>();
   const highlight = new Set<number>();
-  const hints = new Set<string>();
+  const hints = new Set<LText>();
   let noisy = false;
   const rows = result.rows.map((r) => r.map(norm));
   const has = (cells: string[], pred: CellPredicate) => cells.some((c, ci) => pred(c, result.columns[ci] ?? ""));

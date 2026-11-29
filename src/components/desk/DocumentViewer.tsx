@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useGame } from "@/game/GameContext";
 import { Overlay } from "@/components/ui/Overlay";
+import { FennecArt } from "./DeskArt";
 
 export function DocumentViewer({ id }: { id: string }) {
   const { caseDef, closeOverlay, readItem } = useGame();
@@ -13,6 +14,35 @@ export function DocumentViewer({ id }: { id: string }) {
   }, [doc, readItem]);
 
   if (!doc) return null;
+
+  const fennec = doc.fennec && (
+    <span className="paper-fennec" aria-hidden>
+      <FennecArt />
+    </span>
+  );
+
+  if (doc.kind === "receipt") {
+    return (
+      <Overlay label={doc.title} onClose={closeOverlay}>
+        <article className="paper receipt">
+          {fennec}
+          <div className="receipt__head">{doc.header}</div>
+          <div className="receipt__meta">
+            {doc.meta.map((m) => (
+              <div key={m.label}>
+                {m.label} · {m.value}
+              </div>
+            ))}
+          </div>
+          {doc.body.map((p, i) => (
+            <p key={i} className={i === 0 ? "receipt__line" : "handwriting text-[24px] leading-tight mt-4"}>
+              {p}
+            </p>
+          ))}
+        </article>
+      </Overlay>
+    );
+  }
 
   if (doc.kind === "message") {
     return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useGame } from "@/game/GameContext";
 import type { CellValue } from "@/game/types";
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function QueryResults({ columns, rows, highlightRows }: Props) {
+  const { t } = useGame();
   const hits = new Set(highlightRows);
   // Wrap any column that holds long prose (e.g. witness statements).
   const wrapCols = new Set(
@@ -16,14 +18,14 @@ export function QueryResults({ columns, rows, highlightRows }: Props) {
   );
 
   if (columns.length === 0) {
-    return <div className="p-4 os-dim">The query ran but returned no columns.</div>;
+    return <div className="p-4 os-dim">{t("noColumns")}</div>;
   }
 
   return (
-    <table className="results-table" aria-label="Query results">
+    <table className="results-table" aria-label={t("resultsLabel")}>
       <thead>
         <tr>
-          <th aria-label="Row number" className="text-right">#</th>
+          <th aria-label="#" className="text-right">#</th>
           {columns.map((c, i) => (
             <th key={i}>{c}</th>
           ))}
@@ -33,7 +35,7 @@ export function QueryResults({ columns, rows, highlightRows }: Props) {
         {rows.length === 0 ? (
           <tr>
             <td colSpan={columns.length + 1} className="os-dim" style={{ padding: "14px 12px" }}>
-              (0 rows)
+              {t("rowsN", { n: 0 })}
             </td>
           </tr>
         ) : (

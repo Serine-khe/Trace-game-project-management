@@ -8,6 +8,7 @@ import { ComputerDesktop } from "./ComputerDesktop";
 type Phase = "boot" | "desktop";
 
 function BootSequence({ lines, onDone }: { lines: string[]; onDone: () => void }) {
+  const { t } = useGame();
   const [shown, setShown] = useState(0);
 
   useEffect(() => {
@@ -29,17 +30,17 @@ function BootSequence({ lines, onDone }: { lines: string[]; onDone: () => void }
   }, [onDone]);
 
   return (
-    <div className="boot" onClick={onDone} role="log" aria-label="System start-up">
+    <div className="boot" onClick={onDone} role="log" aria-label="TRACE/OS">
       {lines.slice(0, shown).join("\n")}
       <span className="blink">█</span>
-      <div className="absolute bottom-5 right-7 text-[16px] opacity-60">CLICK OR PRESS ANY KEY TO SKIP</div>
+      <div className="absolute bottom-5 right-7 text-[16px] opacity-60">{t("skip")}</div>
     </div>
   );
 }
 
 /** The computer view: CRT bezel, power animation, boot, then the desktop. */
 export function CRTMonitor() {
-  const { caseDef, state, dispatch } = useGame();
+  const { caseDef, state, dispatch, t } = useGame();
   const [phase, setPhase] = useState<Phase>(state.booted ? "desktop" : "boot");
   const [poweringOff, setPoweringOff] = useState(false);
   // The power-on animation leaves a transform that would offset fixed-position
@@ -53,21 +54,18 @@ export function CRTMonitor() {
   const bootLines = useMemo(() => {
     const records = caseDef.tables.reduce((n, t) => n + t.rows.length, 0);
     return [
-      "BAYPORT POLICE DEPARTMENT · BUREAU OF RECORDS",
-      "TRACE/OS  VERSION 2.1",
+      t("bureau"),
+      "TRACE/OS  1986",
       "",
-      "CORE MEMORY TEST ................ 64K OK",
-      "MAGNETIC DRUM ................... READY",
-      "TAPE UNIT A ..................... MOUNTED",
-      `LOADING CASE ${caseDef.number} .............. OK`,
-      `  ${caseDef.tables.length} TABLES · ${records} RECORDS`,
+      t("bootMemory"),
+      t("bootCase", { n: caseDef.number }),
+      t("bootTables", { t: caseDef.tables.length, r: records }),
       "",
-      "TERMINAL 3 · DETECTIVE BUREAU",
-      "ACCESS: READ-ONLY · QUERY LANGUAGE: SQL",
+      "SQL",
       "",
-      "WELCOME, DETECTIVE.",
+      t("bootWelcome"),
     ];
-  }, [caseDef]);
+  }, [caseDef, t]);
 
   const finishBoot = () => {
     if (!state.booted) dispatch({ type: "BOOTED" });
@@ -98,14 +96,14 @@ export function CRTMonitor() {
           </div>
         </div>
         <div className="crt-chin">
-          <button type="button" className="crt-power" onClick={powerOff} aria-label="Power off and return to the desk">
+          <button type="button" className="crt-power" onClick={powerOff} aria-label={t("backToDesk")}>
             <span className="crt-led" aria-hidden />
-            POWER · BACK TO DESK
+            {t("powerOff")}
           </button>
-          <span className="crt-badge max-sm:hidden">TRACE · MODEL 14</span>
-          <div className="flex gap-3 max-sm:hidden" aria-hidden>
-            <span className="crt-knob" />
-            <span className="crt-knob" />
+          <span className="crt-badge max-sm:hidden">TRACE · 1986</span>
+          <div className="crt-knobs" aria-hidden>
+            <img className="crt-knob" src="/art/os/knob.svg" alt="" />
+            <img className="crt-knob" src="/art/os/knob.svg" alt="" />
           </div>
         </div>
       </div>

@@ -120,7 +120,7 @@ export function DeskSurface() {
 /* CRT monitor                                                         */
 /* ------------------------------------------------------------------ */
 
-export function MonitorArt({ solved }: { solved: boolean }) {
+export function MonitorArt({ subtitle, status, prompt }: { subtitle: string; status: string; prompt: string }) {
   return (
     <svg viewBox="0 0 480 500" aria-hidden>
       <defs>
@@ -166,20 +166,20 @@ export function MonitorArt({ solved }: { solved: boolean }) {
       <rect x="56" y="52" width="368" height="278" rx="44" fill="url(#screenG)" />
       <g filter="url(#phosphor)" fontFamily={CRT} fill="#f2b45a">
         <text x="92" y="112" fontSize="34" letterSpacing="5">TRACE/OS</text>
-        <text x="92" y="140" fontSize="19" fill="#a87634">BAYPORT P.D. RECORDS SYSTEM</text>
-        <text x="92" y="166" fontSize="19" fill="#a87634">TERMINAL 3 · DETECTIVE BUREAU</text>
-        <text x="92" y="214" fontSize="22">{solved ? "CASE 52-014 · CLOSED" : "CASE 52-014 · OPEN"}</text>
+        <text x="92" y="140" fontSize="19" fill="#a87634">{subtitle}</text>
+        <text x="92" y="166" fontSize="19" fill="#a87634">ALGER · 1986</text>
+        <text x="92" y="214" fontSize="22">{status}</text>
         <g className="crt-standby-text">
-          <text x="92" y="276" fontSize="24">&gt; CLICK TO POWER ON</text>
+          <text x="92" y="276" fontSize="24">{prompt}</text>
         </g>
-        <rect className="blink" x="330" y="258" width="14" height="22" />
+        <rect className="blink" x="370" y="258" width="14" height="22" />
       </g>
       <rect x="56" y="52" width="368" height="278" rx="44" fill="url(#scan)" />
       <ellipse cx="170" cy="100" rx="120" ry="40" fill="rgba(255,245,225,0.05)" transform="rotate(-12 170 100)" />
       {/* chin */}
       <rect x="182" y="364" width="116" height="24" rx="2" fill="#7c6136" />
       <rect x="182" y="364" width="116" height="2" fill="rgba(255,235,190,0.5)" />
-      <text x="240" y="381" fontFamily={TYPE} fontSize="13" letterSpacing="4" textAnchor="middle" fill="#2a1d0b">TRACE·14</text>
+      <text x="240" y="381" fontFamily={TYPE} fontSize="13" letterSpacing="4" textAnchor="middle" fill="#2a1d0b">TRACE·86</text>
       <circle cx="66" cy="378" r="6" fill="#ffb347" />
       <circle cx="66" cy="378" r="12" fill="rgba(255,170,60,0.25)" />
       <circle cx="380" cy="378" r="13" fill="#3a3326" />
@@ -276,7 +276,7 @@ export function LampArt({ on }: { on: boolean }) {
 /* Case folder                                                          */
 /* ------------------------------------------------------------------ */
 
-export function FolderArt() {
+export function FolderArt({ number, title, stamp, label }: { number: string; title: string; stamp: string; label: string }) {
   return (
     <svg viewBox="0 0 380 280" aria-hidden>
       <defs>
@@ -289,15 +289,15 @@ export function FolderArt() {
       <rect x="12" y="20" width="350" height="252" rx="4" fill="#e9dfc4" transform="rotate(-1.5 190 140)" />
       <path d="M0 26 H120 L136 6 H230 L242 26 H380 V280 H0 Z" fill="url(#manila)" />
       <path d="M0 26 H120 L136 6 H230 L242 26" fill="none" stroke="rgba(90,60,20,0.35)" strokeWidth="2" />
-      <text x="183" y="21" fontFamily={TYPE} fontSize="12" textAnchor="middle" fill="#4d3517">52-014</text>
+      <text x="183" y="21" fontFamily={TYPE} fontSize="12" textAnchor="middle" fill="#4d3517">{number}</text>
       <rect x="40" y="70" width="230" height="78" fill="#efe6cd" stroke="rgba(80,55,20,0.4)" />
-      <text x="54" y="96" fontFamily={TYPE} fontSize="14" fill="#2b2219" letterSpacing="1">CASE No. 52-014</text>
-      <text x="54" y="118" fontFamily={TYPE} fontSize="17" fill="#2b2219">THE MISSING LEDGER</text>
-      <text x="54" y="138" fontFamily={TYPE} fontSize="11" fill="#5a4a38">FRAUD &amp; FORGERY DETAIL</text>
+      <text x="54" y="96" fontFamily={TYPE} fontSize="14" fill="#2b2219" letterSpacing="1">{label.toUpperCase()}</text>
+      <text x="54" y="120" fontFamily={TYPE} fontSize={title.length > 20 ? 14 : 17} fill="#2b2219">{title.toUpperCase()}</text>
+      <text x="54" y="138" fontFamily={TYPE} fontSize="11" fill="#5a4a38">ALGER · 1986</text>
       <g transform="rotate(-12 280 210)" opacity="0.8">
         <rect x="196" y="186" width="168" height="40" fill="none" stroke="#9b2a20" strokeWidth="3" />
         <rect x="201" y="191" width="158" height="30" fill="none" stroke="#9b2a20" strokeWidth="1.2" />
-        <text x="280" y="214" fontFamily={TYPE} fontSize="19" textAnchor="middle" fill="#9b2a20" letterSpacing="3">CONFIDENTIAL</text>
+        <text x="280" y="214" fontFamily={TYPE} fontSize="19" textAnchor="middle" fill="#9b2a20" letterSpacing="3">{stamp.toUpperCase()}</text>
       </g>
       <circle cx="80" cy="230" r="34" fill="none" stroke="rgba(90,50,15,0.28)" strokeWidth="5" strokeDasharray="120 30 40 20" />
       <path d="M300 2 v52 a9 9 0 0 0 18 0 v-46 a6 6 0 0 0 -12 0 v40" fill="none" stroke="#a3a8ab" strokeWidth="3" strokeLinecap="round" />
@@ -358,6 +358,45 @@ export function ReportArt() {
   );
 }
 
+export function ReceiptArt({ header }: { header: string }) {
+  return (
+    <svg viewBox="0 0 270 330" aria-hidden>
+      <path d="M0 0 H270 V316 l-15 14 l-15 -14 l-15 14 l-15 -14 l-15 14 l-15 -14 l-15 14 l-15 -14 l-15 14 l-15 -14 l-15 14 l-15 -14 l-15 14 l-15 -14 l-15 14 l-15 -14 l-15 14 l-15 -14 Z" fill="#f1ead6" />
+      <text x="135" y="44" fontFamily={TYPE} fontSize={header.length > 18 ? 12 : 15} textAnchor="middle" fill="#2b2219" letterSpacing="1">{header}</text>
+      <line x1="24" y1="60" x2="246" y2="60" stroke="#2b2219" strokeDasharray="4 3" />
+      {typedLines(28, 84, 3, 210, 18, 4)}
+      <text x="28" y="170" fontFamily={TYPE} fontSize="15" fill="#2b2219">18:55</text>
+      <text x="242" y="170" fontFamily={TYPE} fontSize="15" textAnchor="end" fill="#2b2219">350 DA</text>
+      <line x1="24" y1="186" x2="246" y2="186" stroke="#2b2219" strokeDasharray="4 3" />
+      {typedLines(28, 210, 2, 200, 18, 6)}
+      <path d="M150 262 q30 -16 70 -4" stroke="#24324f" strokeWidth="2" fill="none" />
+    </svg>
+  );
+}
+
+/** Ammi Slimane's bronze fennec statue. It sits on every clue paper he sends. */
+export function FennecArt() {
+  return (
+    <svg viewBox="0 0 120 120" aria-hidden>
+      <defs>
+        <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#d6a65a" />
+          <stop offset="0.5" stopColor="#8a5a22" />
+          <stop offset="1" stopColor="#4a2e10" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="60" cy="110" rx="42" ry="8" fill="rgba(0,0,0,0.45)" />
+      <rect x="22" y="96" width="76" height="14" rx="3" fill="#3a2410" />
+      <path d="M30 96 Q28 70 46 62 L40 22 L58 50 L70 50 L86 20 L82 62 Q98 72 92 96 Z" fill="url(#bronze)" />
+      <path d="M44 30 L52 52 M80 28 L72 52" stroke="#3a2410" strokeWidth="3" />
+      <circle cx="54" cy="66" r="3" fill="#1d1206" />
+      <circle cx="70" cy="66" r="3" fill="#1d1206" />
+      <path d="M58 76 L62 80 L66 76" fill="#1d1206" />
+      <path d="M92 92 Q112 84 104 64" stroke="url(#bronze)" strokeWidth="9" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function MessageSlipArt() {
   return (
     <svg viewBox="0 0 210 150" aria-hidden>
@@ -380,6 +419,34 @@ export function MessageSlipArt() {
 /* ------------------------------------------------------------------ */
 
 export function PhotoScene({ scene }: { scene: CasePhoto["scene"] }) {
+  if (scene === "shelf") {
+    return (
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden style={{ width: "100%", height: "100%", display: "block" }}>
+        <defs>
+          <radialGradient id="psShelf" cx="0.5" cy="0.25" r="0.85">
+            <stop offset="0" stopColor="#9aa3a3" />
+            <stop offset="1" stopColor="#1c2020" />
+          </radialGradient>
+        </defs>
+        <rect width="400" height="300" fill="url(#psShelf)" />
+        <rect y="250" width="400" height="50" fill="#262a2a" />
+        {[70, 150, 230].map((y) => (
+          <g key={y}>
+            <rect x="40" y={y} width="320" height="10" fill="#5e6666" />
+            <rect x="40" y={y + 10} width="320" height="4" fill="#2c3131" />
+          </g>
+        ))}
+        <rect x="70" y="40" width="60" height="30" fill="#8e8a7c" />
+        <rect x="260" y="118" width="70" height="32" fill="#7c786a" />
+        <rect x="80" y="200" width="90" height="30" fill="#6d695c" />
+        {/* the empty place where the tray was */}
+        <rect x="170" y="128" width="110" height="22" fill="none" stroke="#e8e2c8" strokeWidth="2" strokeDasharray="6 5" />
+        <rect x="40" y="0" width="6" height="250" fill="#3b4141" />
+        <rect x="354" y="0" width="6" height="250" fill="#3b4141" />
+        <rect width="400" height="300" fill="rgba(200,230,255,0.06)" />
+      </svg>
+    );
+  }
   if (scene === "cabinet") {
     return (
       <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden style={{ width: "100%", height: "100%", display: "block" }}>
@@ -539,7 +606,7 @@ export function MugArt() {
       <circle cx="80" cy="84" r="54" fill="url(#coffee)" />
       <path d="M48 66 q20 -22 52 -14" stroke="rgba(255,230,200,0.25)" strokeWidth="5" fill="none" strokeLinecap="round" />
       <path d="M40 110 q30 22 70 6" stroke="rgba(120,70,30,0.35)" strokeWidth="3" fill="none" />
-      <text x="80" y="30" fontFamily={TYPE} fontSize="9" textAnchor="middle" fill="rgba(60,40,30,0.5)">B.P.D.</text>
+      <text x="80" y="30" fontFamily={TYPE} fontSize="9" textAnchor="middle" fill="rgba(60,40,30,0.5)">TRACE</text>
     </svg>
   );
 }
@@ -569,8 +636,8 @@ export function PhoneArt() {
         return <circle key={i} cx={110 + Math.cos(a) * 36} cy={128 + Math.sin(a) * 36} r="7.5" fill="#0a0908" stroke="#4a453f" />;
       })}
       <circle cx="110" cy="128" r="18" fill="#ece3cf" />
-      <text x="110" y="126" fontFamily={TYPE} fontSize="6" textAnchor="middle" fill="#2b2219">BAYPORT</text>
-      <text x="110" y="135" fontFamily={TYPE} fontSize="6" textAnchor="middle" fill="#2b2219">4-1952</text>
+      <text x="110" y="126" fontFamily={TYPE} fontSize="6" textAnchor="middle" fill="#2b2219">ALGER</text>
+      <text x="110" y="135" fontFamily={TYPE} fontSize="6" textAnchor="middle" fill="#2b2219">1986</text>
       <path d="M200 120 c 18 -6 4 -18 20 -24 c 14 -6 2 -18 18 -22" stroke="#111" strokeWidth="4" fill="none" />
     </svg>
   );

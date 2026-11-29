@@ -2,22 +2,25 @@
 
 import { useEffect, useRef } from "react";
 import { useGame, type Toast } from "@/game/GameContext";
-import { CATEGORY_LABEL } from "@/components/notebook/clueMeta";
 
 function ToastItem({ toast, computer, onDone }: { toast: Toast; computer: boolean; onDone: () => void }) {
+  const { clueById, t } = useGame();
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
-    const t = window.setTimeout(() => done.current(), 5200);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => done.current(), 5200);
+    return () => window.clearTimeout(timer);
   }, []);
+  const clue = clueById(toast.clueId);
+  if (!clue) return null;
   return (
     <div className={`toast ${computer ? "toast--computer" : ""}`} role="status" onClick={onDone}>
       <div className="toast__kicker">
-        {computer ? "◆ " : ""}NEW EVIDENCE · {CATEGORY_LABEL[toast.clue.category].toUpperCase()}
+        {computer ? "◆ " : ""}
+        {t("newClueToast")}
       </div>
-      <div className="toast__title">{toast.clue.title}</div>
-      <div className="text-[12.5px] opacity-80 leading-snug mt-0.5">Noted in your notebook.</div>
+      <div className="toast__title">{clue.title}</div>
+      <div className="text-[12.5px] opacity-80 leading-snug mt-0.5">{t("inNotebook")}</div>
     </div>
   );
 }

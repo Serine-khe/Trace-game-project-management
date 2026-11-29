@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useGame, type SuspectMark } from "@/game/GameContext";
+import { useGame } from "@/game/GameContext";
 import { Overlay } from "@/components/ui/Overlay";
 import { sfx } from "@/lib/sfx";
-import { CATEGORY_LABEL, CATEGORY_ORDER, describeSource } from "./clueMeta";
-
-const NEXT_MARK: Record<SuspectMark, SuspectMark> = { unknown: "suspect", suspect: "cleared", cleared: "unknown" };
-const MARK_LABEL: Record<SuspectMark, string> = { unknown: "?", suspect: "SUSPECT", cleared: "cleared" };
+import type { ClueCategory } from "@/game/types";
+import { tx } from "@/game/i18n";
+import { CATEGORY_KEY, CATEGORY_ORDER, proofSlots, sourceKey } from "./clueMeta";
 
 export function EvidenceNotebook() {
-  const { caseDef, state, dispatch, closeOverlay, openOverlay, clueById, resetGame } = useGame();
+  const { caseDef, lang, state, dispatch, closeOverlay, openOverlay, clueById, resetGame, t } = useGame();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [picking, setPicking] = useState<{ personId: number; slot: ClueCategory } | null>(null);
 
   const entries = useMemo(
     () =>
@@ -22,27 +22,33 @@ export function EvidenceNotebook() {
     [state.discovered, clueById],
   );
 
+  const slots = proofSlots(caseDef);
+  const suspects = caseDef.persons.filter((p) => p.suspect !== false);
+
+  const put = (clueId: string | null) => {
+    if (!picking) return;
+    sfx.click();
+    dispatch({ type: "SET_BOARD", personId: picking.personId, slot: picking.slot, clueId });
+    setPicking(null);
+  };
+
   return (
-    <Overlay label="Detective's notebook" onClose={closeOverlay} closeText="Close notebook">
+    <Overlay label={t("notebook")} onClose={closeOverlay} closeText={t("closeNotebook")}>
       <div className="notebook">
-        <section className="notebook__page notebook__page--left" aria-label="Evidence">
-          <h2>Evidence</h2>
-          {entries.length === 0 && (
-            <p className="notebook__entry opacity-70">
-              Nothing written down yet. Read the case file, then get on the terminal. Facts get noted here when you find them.
-            </p>
-          )}
+        <section className="notebook__page notebook__page--left" aria-label={t("clues")}>
+          <h2>{t("clues")}</h2>
+          {entries.length === 0 && <p className="notebook__entry opacity-70">{t("noClues")}</p>}
           {CATEGORY_ORDER.map((cat) => {
             const list = entries.filter((e) => e.clue!.category === cat);
             if (list.length === 0) return null;
             return (
               <div key={cat} className="mb-4">
-                <div className="notebook__entry underline decoration-wavy decoration-[rgba(190,60,50,0.5)]">{CATEGORY_LABEL[cat]}</div>
+                <div className="notebook__entry underline decoration-wavy decoration-[rgba(190,60,50,0.5)]">{t(CATEGORY_KEY[cat])}</div>
                 {list.map(({ id, d, clue }) => (
                   <div key={id} className="notebook__entry pl-3">
                     — {clue!.title}
                     <p className="pl-4 -mt-1 leading-[26px]">
-                      {clue!.detail} <span className="opacity-60">({describeSource(d.source, caseDef)})</span>
+                      {clue!.detail} <span className="opacity-60">({t(sourceKey(d.source, caseDef))})</span>
                     </p>
                   </div>
                 ))}
@@ -51,44 +57,58 @@ export function EvidenceNotebook() {
           })}
         </section>
 
-        <section className="notebook__page notebook__page--right" aria-label="Hypotheses">
-          <h2>Suspects</h2>
-          <div className="notebook__entry mb-2">
-            {caseDef.persons.map((p) => {
-              const mark = state.suspectMarks[p.id] ?? "unknown";
-              return (
-                <div key={p.id} className="flex items-baseline justify-between gap-2">
-                  <span style={{ textDecoration: mark === "cleared" ? "line-through" : undefined, opacity: mark === "cleared" ? 0.55 : 1 }}>
-                    {p.name} <span className="opacity-60 text-[17px]">· {p.occupation}</span>
-                  </span>
-                  <button
-                    type="button"
-                    className="handwriting text-[19px] px-2 leading-6 border border-transparent hover:border-[rgba(30,46,77,0.4)]"
-                    style={{ color: mark === "suspect" ? "#9b2a20" : "#223352", minWidth: 86 }}
-                    title="Click to change your assessment"
-                    onClick={() => {
-                      sfx.click();
-                      dispatch({ type: "MARK_SUSPECT", personId: p.id, mark: NEXT_MARK[mark] });
-                    }}
-                  >
-                    {mark === "suspect" ? "◯ " : ""}
-                    {MARK_LABEL[mark]}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+        <section className="notebook__page notebook__page--right" aria-label={t("board")}>
+          <h2>{t("board")}</h2>
+          <p className="notebook__entry opacity-70 mb-2">{t("boardTip")}</p>
 
-          <h2 className="mt-6">Theory</h2>
-          <label className="sr-only" htmlFor="theory">
-            Your working theory
-          </label>
-          <textarea
-            id="theory"
-            value={state.notes}
-            placeholder="Who, when, how, why… write it down."
-            onChange={(e) => dispatch({ type: "SET_NOTES", notes: e.target.value })}
-          />
+          {suspects.map((p) => (
+            <div key={p.id} className="board-card">
+              <div className="board-card__name">
+                {p.name} <span className="opacity-60">· {p.occupation}</span>
+              </div>
+              <div className="board-card__boxes">
+                {slots.map((slot) => {
+                  const clue = clueById(state.board[p.id]?.[slot] ?? "");
+                  const open = picking?.personId === p.id && picking.slot === slot;
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      className={`board-box ${clue ? "is-full" : ""} ${open ? "is-open" : ""}`}
+                      aria-expanded={open}
+                      onClick={() => {
+                        sfx.click();
+                        setPicking(open ? null : { personId: p.id, slot });
+                      }}
+                    >
+                      <span className="board-box__label">{t(CATEGORY_KEY[slot])}</span>
+                      <span>{clue ? clue.title : t("emptyBox")}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {picking?.personId === p.id && (
+                <div className="board-picker">
+                  <div className="board-box__label">{entries.length ? t("chooseClue") : t("noClues")}</div>
+                  {entries.map(({ id, clue }) => (
+                    <button key={id} type="button" className="board-picker__item" onClick={() => put(id)}>
+                      {clue!.title}
+                    </button>
+                  ))}
+                  <div className="flex gap-4 mt-1">
+                    {state.board[p.id]?.[picking.slot] && (
+                      <button type="button" className="underline" onClick={() => put(null)}>
+                        {t("removeClue")}
+                      </button>
+                    )}
+                    <button type="button" className="underline" onClick={() => setPicking(null)}>
+                      {t("cancel")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
 
           <div className="flex flex-wrap gap-3 items-center mt-4 mb-2" style={{ fontFamily: "var(--font-typewriter)" }}>
             <button
@@ -99,29 +119,36 @@ export function EvidenceNotebook() {
                 openOverlay({ type: "conclusion" });
               }}
             >
-              {state.solved ? "Review filed report" : "File report to the DA →"}
+              {state.solved ? t("seeAnswer") : t("giveAnswer")}
             </button>
             {state.lastConclusion && (
               <span className="text-[13px]" style={{ color: state.lastConclusion.verdict === "solved" ? "#2f5d2f" : "#9b2a20" }}>
-                Last report: {state.lastConclusion.headline}
+                {tx(state.lastConclusion.headline, lang)}
               </span>
             )}
           </div>
 
-          <div className="mt-8 text-[13px] opacity-70" style={{ fontFamily: "var(--font-courier)" }}>
+          <div className="mt-6 text-[13px] opacity-70" style={{ fontFamily: "var(--font-courier)" }}>
             {confirmReset ? (
               <span>
-                Burn your notes and start over?{" "}
-                <button type="button" className="underline mr-3" onClick={resetGame}>
-                  Yes, start over
+                {t("startOverAsk")}{" "}
+                <button
+                  type="button"
+                  className="underline mr-3"
+                  onClick={() => {
+                    setConfirmReset(false);
+                    resetGame();
+                  }}
+                >
+                  {t("yes")}
                 </button>
                 <button type="button" className="underline" onClick={() => setConfirmReset(false)}>
-                  Keep them
+                  {t("no")}
                 </button>
               </span>
             ) : (
               <button type="button" className="underline" onClick={() => setConfirmReset(true)}>
-                Start the case over
+                {t("startOver")}
               </button>
             )}
           </div>

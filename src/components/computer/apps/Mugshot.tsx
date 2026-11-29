@@ -12,7 +12,7 @@ export function Mugshot({ person }: { person: PersonProfile }) {
         <g key={i}>
           <line x1="0" x2="160" y1={20 + i * 20} y2={20 + i * 20} stroke="rgba(242,180,90,0.12)" />
           <text x="4" y={17 + i * 20} fontSize="8" fill="rgba(242,180,90,0.35)" fontFamily="var(--font-plex)">
-            {6 - Math.floor(i / 2)}&apos;{i % 2 ? "6" : "0"}
+            {190 - i * 10}
           </text>
         </g>
       ))}
@@ -28,6 +28,7 @@ export function Mugshot({ person }: { person: PersonProfile }) {
       {p.hair === "wave" && <path d="M48 96 Q44 50 80 48 Q118 50 112 96 Q108 70 96 64 Q84 72 70 64 Q56 70 48 96 Z" fill={stroke} opacity="0.7" />}
       {p.hair === "bob" && <path d="M48 104 Q42 48 80 48 Q118 48 112 104 L104 104 Q106 70 80 62 Q54 70 56 104 Z" fill={stroke} opacity="0.7" />}
       {p.hair === "bald" && <path d="M53 86 Q52 76 56 72 M107 86 Q108 76 104 72" stroke={stroke} strokeWidth="4" fill="none" opacity="0.7" />}
+      {p.hair === "scarf" && <path d="M46 112 Q40 44 80 44 Q120 44 114 112 L106 116 Q110 66 80 62 Q50 66 54 116 Z" fill={stroke} opacity="0.8" />}
       {(p.hat || p.hair === "cap") && (
         <g>
           <path d="M50 70 Q52 46 80 46 Q108 46 110 70 Z" fill={stroke} opacity="0.85" />
@@ -49,7 +50,7 @@ export function Mugshot({ person }: { person: PersonProfile }) {
       {/* placard */}
       <rect x="44" y="160" width="72" height="24" fill="#120b05" stroke={stroke} />
       <text x="80" y="176" fontSize="11" textAnchor="middle" fill={stroke} fontFamily="var(--font-plex)">
-        B.P.D. {person.id}
+        No. {person.id}
       </text>
     </svg>
   );

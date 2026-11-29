@@ -16,7 +16,7 @@ const MIN_H = 220;
 
 /** A draggable, resizable window inside the CRT desktop. Position is committed on release. */
 export function ApplicationWindow({ win, title, focused, bounds, children }: Props) {
-  const { dispatch } = useGame();
+  const { dispatch, t } = useGame();
   const [live, setLive] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const start = useRef<{ px: number; py: number; x: number; y: number; w: number; h: number; mode: "move" | "resize" } | null>(null);
 
@@ -85,14 +85,14 @@ export function ApplicationWindow({ win, title, focused, bounds, children }: Pro
         <div className="os-titlebar__title">
           <span>{title}</span>
         </div>
-        <button type="button" className="os-winbtn" aria-label="Minimize" onClick={() => dispatch({ type: "MINIMIZE", id: win.id })}>
-          _
+        <button type="button" className="os-winbtn" aria-label={t("minimize")} onClick={() => dispatch({ type: "MINIMIZE", id: win.id })}>
+          <img src="/art/os/glyph-min.svg" alt="" width={16} height={16} />
         </button>
-        <button type="button" className="os-winbtn" aria-label={win.maximized ? "Restore" : "Maximize"} onClick={() => dispatch({ type: "TOGGLE_MAXIMIZE", id: win.id })}>
-          {win.maximized ? "❐" : "□"}
+        <button type="button" className="os-winbtn" aria-label={win.maximized ? t("restore") : t("maximize")} onClick={() => dispatch({ type: "TOGGLE_MAXIMIZE", id: win.id })}>
+          <img src="/art/os/glyph-max.svg" alt="" width={16} height={16} />
         </button>
-        <button type="button" className="os-winbtn" aria-label="Close window" onClick={() => dispatch({ type: "CLOSE_WINDOW", id: win.id })}>
-          ✕
+        <button type="button" className="os-winbtn" aria-label={t("closeWindow")} onClick={() => dispatch({ type: "CLOSE_WINDOW", id: win.id })}>
+          <img src="/art/os/glyph-close.svg" alt="" width={16} height={16} />
         </button>
       </header>
       <div className="os-window__body">{children}</div>

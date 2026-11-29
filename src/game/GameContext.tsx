@@ -3,15 +3,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { sfx } from "@/lib/sfx";
-import { ACTIVE_CASE } from "./cases";
-import type { CaseDefinition, ClueDef, ConclusionResult } from "./types";
+import { ACTIVE_CASE_ID, getCase } from "./cases";
+import { translate, type Lang, type UIKey } from "./i18n";
+import type { CaseDefinition, ClueCategory, ClueDef, ConclusionResult } from "./types";
 
 // ---------------------------------------------------------------------------
 // Session-wide game state: discoveries, notes, query history, desktop windows.
 // Persisted to sessionStorage so a reload doesn't cost the player progress.
 // ---------------------------------------------------------------------------
 
-export type AppId = "records" | "persons" | "statements" | "locations" | "terminal" | "evidence";
+export type AppId = "people" | "terminal" | "clues";
 
 export interface WindowState {
   id: AppId;
@@ -32,6 +33,9 @@ export type Overlay =
   | { type: "conclusion" }
   | { type: "phone" }
   | null;
+
+/** Suspect board: person id -> proof box -> clue id. */
+export type Board = Record<number, Partial<Record<ClueCategory, string>>>;
 
 export type SuspectMark = "unknown" | "suspect" | "cleared";
 
@@ -55,10 +59,12 @@ interface PersistedState {
   introSeen: boolean;
   discovered: Record<string, Discovery>;
   readItems: string[];
-  notes: string;
+  board: Board;
   suspectMarks: Record<number, SuspectMark>;
   history: HistoryEntry[];
   hintsUsed: number;
+  /** Changes on every restart, so leftovers of an earlier run are ignored. */
+  runId: number;
   booted: boolean;
   windows: WindowState[];
   terminalDraft: string;
@@ -73,15 +79,13 @@ interface GameState extends PersistedState {
   terminalInject: { sql: string; nonce: number } | null;
 }
 
-const STORAGE_KEY = "trace:case-014:v1";
+const STORAGE_KEY = `trace:${ACTIVE_CASE_ID}:v1`;
+const LANG_KEY = "trace:lang";
 
 const DEFAULT_SIZES: Record<AppId, { x: number; y: number; w: number; h: number }> = {
-  records: { x: 70, y: 40, w: 720, h: 470 },
-  persons: { x: 110, y: 60, w: 760, h: 500 },
-  statements: { x: 150, y: 50, w: 760, h: 500 },
-  locations: { x: 190, y: 70, w: 780, h: 520 },
-  terminal: { x: 24, y: 18, w: 1180, h: 680 },
-  evidence: { x: 230, y: 80, w: 620, h: 480 },
+  people: { x: 140, y: 30, w: 780, h: 520 },
+  terminal: { x: 130, y: 14, w: 1180, h: 680 },
+  clues: { x: 230, y: 60, w: 620, h: 480 },
 };
 
 const initialPersisted: PersistedState = {
@@ -89,14 +93,14 @@ const initialPersisted: PersistedState = {
   introSeen: false,
   discovered: {},
   readItems: [],
-  notes: "",
+  board: {},
   suspectMarks: {},
   history: [],
   hintsUsed: 0,
+  runId: 1,
   booted: false,
   windows: [],
-  terminalDraft:
-    "-- Door register, Saturday evening\nSELECT person_id, timestamp\nFROM access_logs\nWHERE timestamp BETWEEN '1952-06-14 20:00:00'\n                    AND '1952-06-14 23:00:00';\n",
+  terminalDraft: "",
   lastConclusion: null,
   solved: false,
   lampOn: true,
@@ -109,7 +113,7 @@ type Action =
   | { type: "INTRO_SEEN" }
   | { type: "DISCOVER"; ids: string[]; source: string }
   | { type: "READ"; id: string }
-  | { type: "SET_NOTES"; notes: string }
+  | { type: "SET_BOARD"; personId: number; slot: ClueCategory; clueId: string | null }
   | { type: "MARK_SUSPECT"; personId: number; mark: SuspectMark }
   | { type: "ADD_HISTORY"; entry: Omit<HistoryEntry, "id" | "at"> }
   | { type: "USE_HINT" }
@@ -151,8 +155,12 @@ function reducer(state: GameState, a: Action): GameState {
     }
     case "READ":
       return state.readItems.includes(a.id) ? state : { ...state, readItems: [...state.readItems, a.id] };
-    case "SET_NOTES":
-      return { ...state, notes: a.notes };
+    case "SET_BOARD": {
+      const boxes = { ...(state.board[a.personId] ?? {}) };
+      if (a.clueId) boxes[a.slot] = a.clueId;
+      else delete boxes[a.slot];
+      return { ...state, board: { ...state.board, [a.personId]: boxes } };
+    }
     case "MARK_SUSPECT":
       return { ...state, suspectMarks: { ...state.suspectMarks, [a.personId]: a.mark } };
     case "ADD_HISTORY": {
@@ -160,7 +168,7 @@ function reducer(state: GameState, a: Action): GameState {
       return { ...state, history: [{ ...a.entry, id, at: Date.now() }, ...state.history].slice(0, 40) };
     }
     case "USE_HINT":
-      return { ...state, hintsUsed: Math.min(state.hintsUsed + 1, ACTIVE_CASE.hints.length) };
+      return { ...state, hintsUsed: Math.min(state.hintsUsed + 1, getCase(ACTIVE_CASE_ID, "en").hints.length) };
     case "BOOTED":
       return { ...state, booted: true };
     case "OPEN_WINDOW": {
@@ -208,7 +216,7 @@ function reducer(state: GameState, a: Action): GameState {
     case "TOGGLE_MUTE":
       return { ...state, muted: !state.muted };
     case "RESET":
-      return { ...initialPersisted, introSeen: true, muted: state.muted, overlay: null, terminalInject: null };
+      return { ...initialPersisted, introSeen: true, runId: state.runId + 1, muted: state.muted, overlay: null, terminalInject: null };
   }
 }
 
@@ -225,11 +233,23 @@ function loadInitial(): GameState {
 
 export interface Toast {
   id: number;
-  clue: ClueDef;
+  clueId: string;
+}
+
+function loadLang(): Lang {
+  try {
+    return localStorage.getItem(LANG_KEY) === "fr" ? "fr" : "en";
+  } catch {
+    return "en";
+  }
 }
 
 interface GameApi {
   caseDef: CaseDefinition;
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  /** UI text in the player's language. */
+  t: (key: UIKey, vars?: Record<string, string | number>) => string;
   resetGame: () => void;
   state: GameState;
   dispatch: React.Dispatch<Action>;
@@ -247,7 +267,9 @@ interface GameApi {
 const Ctx = createContext<GameApi | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const caseDef = ACTIVE_CASE;
+  const [lang, setLangState] = useState<Lang>(loadLang);
+  const caseDef = useMemo(() => getCase(ACTIVE_CASE_ID, lang), [lang]);
+  const t = useCallback((key: UIKey, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
   const [state, dispatch] = useReducer(reducer, undefined, loadInitial);
   const boundsRef = useRef({ w: 1200, h: 720 });
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -266,11 +288,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, [state]);
 
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    try {
+      localStorage.setItem(LANG_KEY, l);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
   useEffect(() => {
     sfx.setMuted(state.muted);
   }, [state.muted]);
 
-  const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((x) => x.id !== id)), []);
 
   // Ids already claimed this session — updated synchronously so double-invoked
   // effects or rapid queries never announce the same discovery twice.
@@ -288,9 +323,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const all = [...fresh, ...derived];
       if (derived.length) dispatch({ type: "DISCOVER", ids: derived, source: "deduction" });
       sfx.discover();
-      setToasts((t) => [
-        ...t,
-        ...all.map((id) => ({ id: ++toastSeq.current, clue: clueMap.get(id)! })).filter((x) => x.clue),
+      setToasts((list) => [
+        ...list,
+        ...all.map((id) => ({ id: ++toastSeq.current, clueId: id })),
       ]);
       return all;
     },
@@ -323,6 +358,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const value: GameApi = {
     caseDef,
+    lang,
+    setLang,
+    t,
     resetGame,
     state,
     dispatch,

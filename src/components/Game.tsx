@@ -11,6 +11,7 @@ import { PhoneDialog } from "./desk/PhoneDialog";
 import { CRTMonitor } from "./computer/CRTMonitor";
 import { EvidenceNotebook } from "./notebook/EvidenceNotebook";
 import { CaseConclusion } from "./notebook/CaseConclusion";
+import { LangSwitch } from "./ui/LangSwitch";
 import { Toasts } from "./ui/Toasts";
 
 function Overlays() {
@@ -34,7 +35,7 @@ function Overlays() {
 }
 
 function Intro() {
-  const { dispatch } = useGame();
+  const { caseDef, dispatch, t } = useGame();
   const [leaving, setLeaving] = useState(false);
   const begin = () => {
     sfx.paper();
@@ -44,18 +45,52 @@ function Intro() {
   return (
     <div className={`intro ${leaving ? "leaving" : ""}`}>
       <div className="intro__inner">
-        <div className="intro__place">BAYPORT, CALIFORNIA · MONDAY, 16 JUNE 1952 · 8:40 A.M.</div>
+        <div className="intro__place">{caseDef.place}</div>
         <h1 className="intro__title">TRACE</h1>
-        <div className="intro__case">CASE 52-014 · THE MISSING LEDGER</div>
-        <p className="intro__text">
-          A ledger is gone from a locked cabinet. Three people had the run of the records room that night, and every one of them
-          has a story. The door clocks, the statements and the money are all on file now. Read them closely.
-        </p>
+        <div className="intro__case">{caseDef.title.toUpperCase()}</div>
+        <p className="intro__text">{caseDef.teaser}</p>
         <button type="button" className="intro__btn" onClick={begin} autoFocus>
-          TAKE A SEAT
+          {t("start")}
         </button>
+        <LangSwitch className="intro__lang" />
       </div>
     </div>
+  );
+}
+
+/** Figma HUD/Tab: always visible on the desk, above any open paper. */
+function DeskTabs() {
+  const { state, dispatch, openOverlay, closeOverlay, t } = useGame();
+  const open = state.overlay?.type;
+  const tab = (type: "casefile" | "notebook") => (
+    <button
+      type="button"
+      className={`desk-tab ${open === type ? "is-active" : ""}`}
+      aria-pressed={open === type}
+      onClick={() => {
+        sfx.paper();
+        if (open === type) closeOverlay();
+        else openOverlay({ type });
+      }}
+    >
+      {type === "casefile" ? t("caseFile") : t("notebook")}
+    </button>
+  );
+  return (
+    <nav className="desk-tabs" aria-label="TRACE">
+      {tab("casefile")}
+      {tab("notebook")}
+      <button
+        type="button"
+        className="desk-tab"
+        onClick={() => {
+          sfx.thunk();
+          dispatch({ type: "SET_VIEW", view: "computer" });
+        }}
+      >
+        {t("appTerminal")}
+      </button>
+    </nav>
   );
 }
 
@@ -65,9 +100,9 @@ function Shell() {
     <>
       {state.view === "desk" ? <DetectiveDesk /> : <CRTMonitor />}
       <Overlays />
+      {state.view === "desk" && state.introSeen && <DeskTabs />}
       <Toasts />
       {!state.introSeen && <Intro />}
-      <div className="film-grain" aria-hidden />
     </>
   );
 }

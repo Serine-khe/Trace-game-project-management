@@ -1,6 +1,8 @@
 import { deriveClues, detectClues, type DerivedRule, type QueryRule } from "@/game/clueEngine";
 import { getCase } from "@/game/cases";
-import * as case014Rules from "@/game/cases/case014/rules";
+import * as level0Rules from "@/game/cases/level0/rules";
+import * as level1Rules from "@/game/cases/level1/rules";
+import { translate, tx, type Lang, type UIKey } from "@/game/i18n";
 import type { ConclusionResult, ConclusionSubmission, TableSchema } from "@/game/types";
 import { createCaseDatabase, type SqlJsDatabase } from "./sqlite";
 import type { InvestigationAPI, QueryResponse } from "./types";
@@ -19,55 +21,59 @@ interface CaseRules {
 }
 
 const RULES: Record<string, CaseRules> = {
-  "case-014": case014Rules,
+  "level-0": level0Rules,
+  "level-1": level1Rules,
 };
 
 const ROW_LIMIT = 500;
 const dbs = new Map<string, Promise<SqlJsDatabase>>();
 
-function getDb(caseId: string) {
-  let p = dbs.get(caseId);
+function getDb(caseId: string, lang: Lang) {
+  const key = `${caseId}:${lang}`;
+  let p = dbs.get(key);
   if (!p) {
-    p = createCaseDatabase(getCase(caseId).tables);
-    p.catch(() => dbs.delete(caseId));
-    dbs.set(caseId, p);
+    p = createCaseDatabase(getCase(caseId, lang).tables);
+    p.catch(() => dbs.delete(key));
+    dbs.set(key, p);
   }
   return p;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function friendlyError(raw: string, caseId: string): { error: string; hint?: string } {
-  const tables = getCase(caseId).tables.map((t) => t.name).join(", ");
+function friendlyError(raw: string, caseId: string, lang: Lang): { error: string; hint?: string } {
+  const t = (k: UIKey, vars?: Record<string, string>) => translate(lang, k, vars);
+  const list = getCase(caseId, lang).tables.map((x) => x.name).join(", ");
   const msg = raw.replace(/^Error:\s*/, "");
-  if (/no such table/i.test(msg)) return { error: msg, hint: `Known tables: ${tables}.` };
-  if (/no such column/i.test(msg)) return { error: msg, hint: "Check column names in the TABLES panel. Click a column to insert it." };
-  if (/ambiguous column/i.test(msg)) return { error: msg, hint: "Prefix the column with its table or alias, e.g. a.person_id." };
-  if (/syntax error/i.test(msg)) return { error: msg, hint: "Check commas, quotes and keyword order: SELECT … FROM … WHERE … ORDER BY …" };
-  if (/incomplete input/i.test(msg)) return { error: "The query ends too early.", hint: "Did you forget a closing quote or parenthesis?" };
-  return { error: msg };
+  const after = msg.split(":").slice(1).join(":").trim();
+  if (/no such table/i.test(msg)) return { error: t("errTable", { x: after }), hint: t("errTableHint", { list }) };
+  if (/no such column/i.test(msg)) return { error: t("errColumn", { x: after }), hint: t("errColumnHint") };
+  if (/ambiguous column/i.test(msg)) return { error: t("errAmbiguous"), hint: t("errAmbiguousHint") };
+  if (/incomplete input|unrecognized token/i.test(msg)) return { error: t("errIncomplete"), hint: t("errIncompleteHint") };
+  const near = msg.match(/near "([^"]*)"/);
+  if (/syntax error/i.test(msg)) return { error: t("errSyntax", { x: near?.[1] ?? "?" }), hint: t("errSyntaxHint") };
+  return { error: t("errOther", { x: msg }) };
 }
 
 export class MockInvestigationAPI implements InvestigationAPI {
   readonly mode = "mock" as const;
 
-  async getSchema(caseId: string): Promise<TableSchema[]> {
-    return getCase(caseId).tables.map(({ rows, ...t }) => ({ ...t, rowCount: rows.length }));
+  async getSchema(caseId: string, lang: Lang): Promise<TableSchema[]> {
+    return getCase(caseId, lang).tables.map(({ rows, ...t }) => ({ ...t, rowCount: rows.length }));
   }
 
-  async runQuery(caseId: string, input: string): Promise<QueryResponse> {
-    const v = validateQuery(input);
+  async runQuery(caseId: string, input: string, lang: Lang): Promise<QueryResponse> {
+    const v = validateQuery(input, lang);
     if (!v.ok) return { ok: false, kind: "forbidden", error: v.error, hint: v.hint };
 
     let db: SqlJsDatabase;
     try {
-      db = await getDb(caseId);
+      db = await getDb(caseId, lang);
     } catch {
       return {
         ok: false,
         kind: "unavailable",
-        error: "The records machine won't start (SQL engine failed to load).",
-        hint: "Run `npm install` so public/vendor/sqljs is created, then reload.",
+        error: translate(lang, "errEngine"),
       };
     }
 
@@ -100,12 +106,12 @@ export class MockInvestigationAPI implements InvestigationAPI {
         discoveries: detection.clueIds,
         highlightRows: detection.highlightRows,
         noisy: detection.noisy,
-        hints: detection.hints,
+        hints: detection.hints.map((h) => tx(h, lang)),
       };
     } catch (e) {
       const raw = e instanceof Error ? e.message : String(e);
       const kind = /syntax|incomplete/i.test(raw) ? "syntax" : "runtime";
-      return { ok: false, kind, ...friendlyError(raw, caseId) };
+      return { ok: false, kind, ...friendlyError(raw, caseId, lang) };
     }
   }
 

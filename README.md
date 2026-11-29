@@ -100,3 +100,8 @@ To switch to the backend, set `NEXT_PUBLIC_TRACE_API_URL=http://localhost:8000/a
 | POST | `/cases/{id}/conclusion/` | `{submission, discovered}` → `ConclusionResult` |
 
 In production, `rules.ts` (and the solution) belongs on the server. The mock imports it client-side for convenience only.
+
+## Credits
+
+- Cat meow (Minu): "Petit miaulement d'un chat" (ID 0494), La Sonothèque, https://lasonotheque.org
+- Desk and computer art: TRACE Figma design.

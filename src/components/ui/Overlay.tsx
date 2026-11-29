@@ -12,8 +12,8 @@ interface OverlayProps {
 
 /** Modal layer for physical documents. Esc or the backdrop returns to the desk. */
 export function Overlay({ label, onClose, closeText, children }: OverlayProps) {
-  const { state } = useGame();
-  closeText ??= state.view === "desk" ? "Return to desk" : "Close";
+  const { state, t } = useGame();
+  closeText ??= state.view === "desk" ? t("backToDesk") : t("close");
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {

@@ -1,3 +1,4 @@
+import type { Lang } from "@/game/i18n";
 import type { CellValue, ConclusionResult, ConclusionSubmission, TableSchema } from "@/game/types";
 
 // ---------------------------------------------------------------------------
@@ -37,8 +38,8 @@ export type QueryResponse = QuerySuccess | QueryFailure;
 
 export interface InvestigationAPI {
   readonly mode: "mock" | "http";
-  getSchema(caseId: string): Promise<TableSchema[]>;
-  runQuery(caseId: string, sql: string): Promise<QueryResponse>;
+  getSchema(caseId: string, lang: Lang): Promise<TableSchema[]>;
+  runQuery(caseId: string, sql: string, lang: Lang): Promise<QueryResponse>;
   /** Clues that follow from combinations of already-discovered clues. */
   deriveClues(caseId: string, discovered: string[]): Promise<string[]>;
   submitConclusion(
