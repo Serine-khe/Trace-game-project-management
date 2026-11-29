@@ -48,6 +48,9 @@ const UI = {
   backToDesk: { en: "Back to the desk", fr: "Retour au bureau" },
   soundOn: { en: "Sound: on", fr: "Son : oui" },
   soundOff: { en: "Sound: off", fr: "Son : non" },
+  musicOn: { en: "Music: on", fr: "Musique : oui" },
+  musicOff: { en: "Music: off", fr: "Musique : non" },
+  musicNeedsSound: { en: "Turn the sound on first", fr: "Mets d'abord le son" },
   clues: { en: "Clues", fr: "Indices" },
   closed: { en: "SOLVED", fr: "RÉSOLU" },
   step: { en: "Step {n} of {total}", fr: "Étape {n} sur {total}" },
@@ -111,6 +114,9 @@ const UI = {
   noMoreHints: { en: "“I have no more hints. You can do it!”", fr: "« Je n'ai plus rien à dire. Tu peux le faire ! »" },
   hintsUsed: { en: "Hints: {n} / {total}", fr: "Aides : {n} / {total}" },
   hintCost: { en: "The next hint gives a full query. You will lose one star.", fr: "La prochaine aide donne une requête complète. Tu perds une étoile." },
+  phoneCalling: { en: "Calling Ammi Slimane…", fr: "Appel à Ammi Slimane…" },
+  phoneSkip: { en: "Click to go faster", fr: "Clique pour aller plus vite" },
+  earlierHints: { en: "Earlier hints ({n})", fr: "Aides d'avant ({n})" },
 
   // computer
   appPeople: { en: "People", fr: "Personnes" },

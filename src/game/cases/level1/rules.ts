@@ -1,13 +1,14 @@
-import { approx, contains, person, type DerivedRule, type QueryRule } from "@/game/clueEngine";
+import { approx, contains, type DerivedRule, type QueryRule } from "@/game/clueEngine";
 import type { LText } from "@/game/i18n";
 import type { ConclusionResult, ConclusionSubmission } from "@/game/types";
 
 // LEVEL 1 rules. A visit is recognised when the person and the time are in
-// the same row: SELECT * works, and so does a JOIN with club_staff.
+// the same row. Names are written in every table (no JOIN yet), so rows are
+// matched by name: an id column could equal a person's number by chance.
 
-const ABDELKADER = person(2, "Abdelkader");
-const KHEIRA = person(3, "Kheira");
-const HOUARI = person(4, "Houari");
+const ABDELKADER = contains("Abdelkader");
+const KHEIRA = contains("Kheira");
+const HOUARI = contains("Houari");
 
 export const QUERY_RULES: QueryRule[] = [
   { clueId: "houari_visit", row: [HOUARI, contains("16:05")] },

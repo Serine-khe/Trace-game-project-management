@@ -177,9 +177,13 @@ export function DetectiveDesk() {
               unread={unread(p.id)}
               onActivate={() => open({ type: "photo", id: p.id })}
             >
-              <div className="desk-print">
-                <PhotoScene scene={p.scene} />
-              </div>
+              {p.image ? (
+                <Img src={p.image} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
+              ) : (
+                <div className="desk-print">
+                  <PhotoScene scene={p.scene} />
+                </div>
+              )}
             </Obj>
           ))}
 
@@ -312,10 +316,7 @@ export function DetectiveDesk() {
             label={t("phone")}
             sublabel={t("phoneSub")}
             z={6}
-            onActivate={() => {
-              sfx.ring();
-              openOverlay({ type: "phone" });
-            }}
+            onActivate={() => openOverlay({ type: "phone" })}
           >
             <Img src="phone.webp" />
           </Obj>
@@ -370,6 +371,16 @@ export function DetectiveDesk() {
         <LangSwitch className="hud-btn" />
         <button type="button" className="hud-btn" onClick={() => dispatch({ type: "TOGGLE_MUTE" })} aria-pressed={!state.muted}>
           {state.muted ? t("soundOff") : t("soundOn")}
+        </button>
+        <button
+          type="button"
+          className="hud-btn"
+          onClick={() => dispatch({ type: "TOGGLE_MUSIC" })}
+          aria-pressed={state.musicOn}
+          disabled={state.muted}
+          title={state.muted ? t("musicNeedsSound") : undefined}
+        >
+          {state.musicOn && !state.muted ? t("musicOn") : t("musicOff")}
         </button>
       </div>
 

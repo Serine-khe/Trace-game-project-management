@@ -35,11 +35,12 @@ def count_rows(db, tables):
 
 # ---------------------------------------------------------------- LEVEL 1
 # The Match Money. Oran, Friday 11 April 1986. 3 tables.
-# Skills: BETWEEN, ORDER BY, comparing times, SUM / GROUP BY.
+# New skill: comparing (<, >, <=, >=, BETWEEN) with AND. Small extra: ORDER BY.
+# No JOIN or GROUP BY yet: names are written in every table.
 L1_SCHEMA = """
 CREATE TABLE club_staff (staff_id INTEGER PRIMARY KEY, name TEXT, job TEXT);
-CREATE TABLE office_visits (visit_id INTEGER PRIMARY KEY, staff_id INTEGER REFERENCES club_staff, went_in TEXT, came_out TEXT);
-CREATE TABLE loans (loan_id INTEGER PRIMARY KEY, staff_id INTEGER REFERENCES club_staff, lender TEXT, amount INTEGER, pay_back_on TEXT);
+CREATE TABLE office_visits (visit_id INTEGER PRIMARY KEY, name TEXT, went_in TEXT, came_out TEXT);
+CREATE TABLE loans (loan_id INTEGER PRIMARY KEY, name TEXT, lender TEXT, amount INTEGER, pay_back_on TEXT);
 """
 L1 = {
     "club_staff": [
@@ -49,21 +50,21 @@ L1 = {
         (4, "Houari B.", "Washes the team clothes"),
     ],
     "office_visits": [
-        (1, 3, "11:40", "11:55"),
-        (2, 2, "12:30", "13:10"),
-        (3, 4, "13:15", "13:20"),
-        (4, 1, "14:30", "15:50"),
-        (5, 4, "16:05", "16:08"),
-        (6, 3, "16:20", "16:24"),
-        (7, 2, "16:29", "16:36"),
-        (8, 1, "16:50", "16:55"),
+        (1, "Kheira M.", "11:40", "11:55"),
+        (2, "Abdelkader Z.", "12:30", "13:10"),
+        (3, "Houari B.", "13:15", "13:20"),
+        (4, "Miloud A.", "14:30", "15:50"),
+        (5, "Houari B.", "16:05", "16:08"),
+        (6, "Kheira M.", "16:20", "16:24"),
+        (7, "Abdelkader Z.", "16:29", "16:36"),
+        (8, "Miloud A.", "16:50", "16:55"),
     ],
     "loans": [
-        (1, 1, "Bank BEA", 8000, "1987-01-01"),
-        (2, 2, "Shop Benali", 3500, "1986-05-15"),
-        (3, 2, "Hadj Brahim", 40000, "1986-04-11"),
-        (4, 3, "The club", 5000, "1986-09-30"),
-        (5, 4, "His brother", 2000, "1986-06-01"),
+        (1, "Miloud A.", "Bank BEA", 8000, "1987-01-01"),
+        (2, "Abdelkader Z.", "Shop Benali", 3500, "1986-05-15"),
+        (3, "Abdelkader Z.", "Hadj Brahim", 40000, "1986-04-11"),
+        (4, "Kheira M.", "The club", 5000, "1986-09-30"),
+        (5, "Houari B.", "His brother", 2000, "1986-06-01"),
     ],
 }
 
@@ -71,32 +72,32 @@ L1 = {
 def level1():
     print("Level 1 · The Match Money")
     db = build(L1_SCHEMA, L1)
-    check(1, "who went in while the box was there", db,
-          "SELECT name, went_in, came_out FROM office_visits JOIN club_staff ON club_staff.staff_id = office_visits.staff_id "
+    check(1, "who went in while the box was there (BETWEEN, ORDER BY)", db,
+          "SELECT name, went_in, came_out FROM office_visits "
           "WHERE went_in BETWEEN '15:50' AND '16:50' ORDER BY went_in",
           [("Houari B.", "16:05", "16:08"), ("Kheira M.", "16:20", "16:24"),
            ("Abdelkader Z.", "16:29", "16:36"), ("Miloud A.", "16:50", "16:55")])
     # Kheira saw the box at 16:20, so Houari (16:05) is out. The penalty was at 16:31.
-    check(1, "who was in the office at the penalty (16:31)", db,
-          "SELECT name FROM office_visits JOIN club_staff ON club_staff.staff_id = office_visits.staff_id "
-          "WHERE went_in <= '16:31' AND came_out >= '16:31'",
+    check(1, "who was in the office at the penalty (AND, <=, >=)", db,
+          "SELECT name FROM office_visits WHERE went_in <= '16:31' AND came_out >= '16:31'",
           [("Abdelkader Z.",)])
-    check(1, "who owes the most money", db,
-          "SELECT staff_id, SUM(amount) FROM loans GROUP BY staff_id ORDER BY SUM(amount) DESC",
-          [(2, 43500), (1, 8000), (3, 5000), (4, 2000)])
-    check(1, "which loan must be paid today", db,
-          "SELECT staff_id, lender, amount FROM loans WHERE pay_back_on = '1986-04-11'",
-          [(2, "Hadj Brahim", 40000)])
+    check(1, "biggest loans first (ORDER BY ... DESC)", db,
+          "SELECT name, lender, amount FROM loans ORDER BY amount DESC",
+          [("Abdelkader Z.", "Hadj Brahim", 40000), ("Miloud A.", "Bank BEA", 8000), ("Kheira M.", "The club", 5000),
+           ("Abdelkader Z.", "Shop Benali", 3500), ("Houari B.", "His brother", 2000)])
+    check(1, "which loan must be paid today (WHERE =)", db,
+          "SELECT name, lender, amount FROM loans WHERE pay_back_on = '1986-04-11'",
+          [("Abdelkader Z.", "Hadj Brahim", 40000)])
     return db
 
 
 # ---------------------------------------------------------------- LEVEL 2
-# The Ghost of Dar El Yasmine. Casbah, 16-24 June 1986. 4 tables.
-# Skills: LIKE, JOIN of three tables, IN with a subquery.
+# The Ghost of Dar El Yasmine. Casbah, 16-24 June 1986. 3 tables.
+# New skill: a first JOIN, of two tables. Small extra: LIKE.
+# The door is written in key_book; subqueries wait until level 5.
 L2_SCHEMA = """
 CREATE TABLE house_people (person_id INTEGER PRIMARY KEY, name TEXT, job TEXT);
-CREATE TABLE house_keys (key_no INTEGER PRIMARY KEY, door TEXT);
-CREATE TABLE key_book (line INTEGER PRIMARY KEY, key_no INTEGER REFERENCES house_keys, person_id INTEGER REFERENCES house_people, night TEXT, taken_at TEXT, given_back TEXT);
+CREATE TABLE key_book (line INTEGER PRIMARY KEY, door TEXT, person_id INTEGER REFERENCES house_people, night TEXT, taken_at TEXT, given_back TEXT);
 CREATE TABLE guard_notes (note_id INTEGER PRIMARY KEY, night TEXT, time TEXT, heard TEXT);
 """
 L2 = {
@@ -106,18 +107,17 @@ L2 = {
         (3, "Nassim B.", "Wants to buy the house"),
         (4, "Tahar L.", "Night guard"),
     ],
-    "house_keys": [(3, "FRONT DOOR"), (5, "WORK ROOM"), (7, "ROOF"), (9, "CELLAR")],
     "key_book": [
-        (1, 5, 2, "1986-06-16", "21:00", "07:30"),
-        (2, 7, 1, "1986-06-16", "22:40", "23:30"),
-        (3, 5, 2, "1986-06-18", "21:10", "07:20"),
-        (4, 7, 1, "1986-06-18", "23:05", "23:50"),
-        (5, 3, 3, "1986-06-19", "09:00", "09:40"),
-        (6, 5, 2, "1986-06-21", "20:55", "07:10"),
-        (7, 7, 1, "1986-06-21", "22:50", "23:35"),
-        (8, 9, 4, "1986-06-22", "20:00", "20:20"),
-        (9, 3, 4, "1986-06-24", "19:00", "07:00"),
-        (10, 7, 1, "1986-06-24", "22:25", "00:10"),
+        (1, "WORK ROOM", 2, "1986-06-16", "21:00", "07:30"),
+        (2, "ROOF", 1, "1986-06-16", "22:40", "23:30"),
+        (3, "WORK ROOM", 2, "1986-06-18", "21:10", "07:20"),
+        (4, "ROOF", 1, "1986-06-18", "23:05", "23:50"),
+        (5, "FRONT DOOR", 3, "1986-06-19", "09:00", "09:40"),
+        (6, "WORK ROOM", 2, "1986-06-21", "20:55", "07:10"),
+        (7, "ROOF", 1, "1986-06-21", "22:50", "23:35"),
+        (8, "CELLAR", 4, "1986-06-22", "20:00", "20:20"),
+        (9, "FRONT DOOR", 4, "1986-06-24", "19:00", "07:00"),
+        (10, "ROOF", 1, "1986-06-24", "22:25", "00:10"),
     ],
     "guard_notes": [
         (1, "1986-06-16", "23:10", "footsteps on the roof"),
@@ -134,27 +134,24 @@ def level2():
     print("Level 2 · The Ghost of Dar El Yasmine")
     db = build(L2_SCHEMA, L2)
     check(2, "ghost nights (LIKE)", db,
-          "SELECT night FROM guard_notes WHERE heard LIKE '%steps%'",
-          [("1986-06-16",), ("1986-06-18",), ("1986-06-21",)])
-    check(2, "who took the roof key (three tables)", db,
+          "SELECT night, time FROM guard_notes WHERE heard LIKE '%steps%'",
+          [("1986-06-16", "23:10"), ("1986-06-18", "23:20"), ("1986-06-21", "23:15")])
+    # The roof key was out on every ghost night (and on 24 June): compare the two lists by eye.
+    check(2, "who took the roof key (JOIN of two tables)", db,
           "SELECT name, night, taken_at, given_back FROM key_book "
           "JOIN house_people ON house_people.person_id = key_book.person_id "
-          "JOIN house_keys ON house_keys.key_no = key_book.key_no WHERE door = 'ROOF' ORDER BY night",
+          "WHERE door = 'ROOF' ORDER BY night",
           [("Mourad S.", "1986-06-16", "22:40", "23:30"), ("Mourad S.", "1986-06-18", "23:05", "23:50"),
            ("Mourad S.", "1986-06-21", "22:50", "23:35"), ("Mourad S.", "1986-06-24", "22:25", "00:10")])
-    check(2, "keys taken on ghost nights (IN + subquery)", db,
-          "SELECT DISTINCT person_id FROM key_book WHERE night IN "
-          "(SELECT night FROM guard_notes WHERE heard LIKE '%steps%') ORDER BY person_id",
-          [(1,), (2,)])
-    check(2, "Farid is a wrong track: not there on 24 June", db,
-          "SELECT COUNT(*) FROM key_book WHERE person_id = 2 AND night = '1986-06-24'",
-          [(0,)])
+    check(2, "Farid is a wrong track: not there on 24 June (0 rows)", db,
+          "SELECT * FROM key_book WHERE person_id = 2 AND night = '1986-06-24'",
+          [])
     return db
 
 
 # ---------------------------------------------------------------- LEVEL 3
 # The Jewels of Ath Yenni. Tizi Ouzou, Thursday 11 September 1986. 5 tables.
-# Skills: JOIN, COUNT, SUM, GROUP BY.
+# New skill: COUNT, SUM, GROUP BY. Recap: JOIN, comparing.
 L3_SCHEMA = """
 CREATE TABLE shop_people (person_id INTEGER PRIMARY KEY, name TEXT, job TEXT);
 CREATE TABLE safe_room (entry_id INTEGER PRIMARY KEY, person_id INTEGER REFERENCES shop_people, went_in TEXT, came_out TEXT);
@@ -221,7 +218,8 @@ def level3():
 
 # ---------------------------------------------------------------- LEVEL 4
 # Table 9. Port of Annaba, Tuesday 4 November 1986. 5 tables.
-# Skills: joins on text columns (car, address), NULL, GROUP BY with SUM.
+# New skill: NULL (IS NULL). Small extras: LIMIT, joins on text columns (car, address).
+# Recap: JOIN, GROUP BY with SUM.
 L4_SCHEMA = """
 CREATE TABLE contacts (person_id INTEGER PRIMARY KEY, name TEXT, job TEXT, address TEXT, account TEXT);
 CREATE TABLE port_gate (gate_id INTEGER PRIMARY KEY, car TEXT, time_in TEXT, time_out TEXT);
@@ -289,7 +287,8 @@ def level4():
 
 # ---------------------------------------------------------------- LEVEL 5
 # The False List. Algiers, night of 13-14 December 1986. 4 tables.
-# Skills: gaps in numbers, full date-times, subqueries, <>.
+# New skill: subqueries (IN / NOT IN, = (SELECT ...)). Small extra: <>.
+# Also: gaps in numbers, full date-times.
 L5_SCHEMA = """
 CREATE TABLE people (person_id INTEGER PRIMARY KEY, name TEXT, job TEXT, home_phone TEXT);
 CREATE TABLE entry_book (line_no INTEGER PRIMARY KEY, person_id INTEGER REFERENCES people, direction TEXT, at TEXT);
@@ -358,7 +357,8 @@ def level5():
 # ---------------------------------------------------------------- LEVEL 6
 # The Rhumel File. Banque du Rhumel (fictional), Constantine, Tuesday 23 December 1986. 6 tables,
 # opened by badge: TRAINEE -> INSPECTOR -> DIRECTOR.
-# Skills: permission errors, time windows (granted_at < read_at < revoked_at), joins, NULL.
+# New skill: permission errors and time windows (granted_at < read_at < revoked_at).
+# Final exam: uses every earlier skill.
 L6_SCHEMA = """
 CREATE TABLE employees (emp_id INTEGER PRIMARY KEY, name TEXT, job TEXT, user_name TEXT);
 CREATE TABLE leave_requests (leave_id INTEGER PRIMARY KEY, emp_id INTEGER REFERENCES employees, first_day TEXT, last_day TEXT, place TEXT);

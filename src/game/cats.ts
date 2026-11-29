@@ -18,8 +18,8 @@ export interface CatDef {
 
 export const CATS: Record<CatId, CatDef> = {
   minu: { id: "minu", name: "minu", lines: ["minu1", "minu2", "minu3"], art: "minu.webp", sound: "/sfx/minu-meow.wav", voice: { pitch: 560, length: 0.66 } },
-  kate: { id: "kate", name: "kate", lines: ["kate1", "kate2", "kate3"], art: "kate.webp", sound: "/sfx/kate-meow.wav", voice: { pitch: 760, length: 0.48 } },
-  simba: { id: "simba", name: "simba", lines: ["simba1", "simba2", "simba3"], art: "simba.webp", sound: "/sfx/simba-meow.wav", voice: { pitch: 360, length: 0.95 } },
+  kate: { id: "kate", name: "kate", lines: ["kate1", "kate2", "kate3"], art: "kate.webp", sound: "/sfx/kate-meow.mp3", voice: { pitch: 760, length: 0.48 } },
+  simba: { id: "simba", name: "simba", lines: ["simba1", "simba2", "simba3"], art: "simba.webp", sound: "/sfx/simba-meow.mp3", voice: { pitch: 360, length: 0.95 } },
 };
 
 const TURN: CatId[] = ["minu", "kate", "simba"];

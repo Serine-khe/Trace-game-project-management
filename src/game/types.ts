@@ -77,7 +77,10 @@ export interface CaseDocument {
 export interface CasePhoto {
   id: string;
   title: string;
+  /** Vector stand-in, drawn when there is no `image`. */
   scene: "cabinet" | "door" | "building" | "shelf";
+  /** The painted print, as a path under public/art (e.g. "evidence/level1.webp"). */
+  image?: string;
   caption: string;
   back: string;
   grants?: string[];

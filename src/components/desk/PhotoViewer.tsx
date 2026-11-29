@@ -22,12 +22,21 @@ export function PhotoViewer({ id }: { id: string }) {
 
   return (
     <Overlay label={photo.title} onClose={closeOverlay}>
-      <figure key={photo.id + String(flipped)} className={`paper ${flipped ? "photo-back photo-print" : "photo-print"}`}>
+      <figure
+        key={photo.id + String(flipped)}
+        className={`paper ${flipped ? "photo-back photo-print" : photo.image ? "photo-print photo-print--image" : "photo-print"}`}
+      >
         {!flipped ? (
           <>
-            <div className="photo-print__img">
-              <PhotoScene scene={photo.scene} />
-            </div>
+            {photo.image ? (
+              // The painted print already has its own paper border.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="photo-print__art" src={`/art/${photo.image}`} alt={photo.title} draggable={false} />
+            ) : (
+              <div className="photo-print__img">
+                <PhotoScene scene={photo.scene} />
+              </div>
+            )}
             <figcaption className="mt-4 text-[15px] leading-snug">
               <strong style={{ fontFamily: "var(--font-typewriter)" }}>{photo.title}.</strong> {photo.caption}
             </figcaption>

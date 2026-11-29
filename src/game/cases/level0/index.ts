@@ -148,6 +148,7 @@ export const LEVEL_0: Localizable<CaseDefinition> = {
       id: "shelf",
       title: { en: "The cold room", fr: "La chambre froide" },
       scene: "shelf",
+      image: "evidence/level0.webp",
       caption: { en: "The baklawa was on this shelf.", fr: "La baklawa était sur cette étagère." },
       back: { en: "Only one key.", fr: "Une seule clé." },
     },

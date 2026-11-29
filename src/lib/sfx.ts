@@ -1,4 +1,4 @@
-// Small synthesized sound effects (Web Audio) — no audio files needed.
+// Sound effects (Web Audio): small synthesized sounds, plus a few recordings in public/sfx.
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -56,9 +56,7 @@ function tone(freq: number, duration: number, { type = "sine" as OscillatorType,
 // Recorded sounds, loaded once and kept decoded.
 const buffers = new Map<string, Promise<AudioBuffer>>();
 
-async function playFile(url: string, gain: number) {
-  const a = ac();
-  if (!a) return;
+function loadBuffer(a: AudioContext, url: string): Promise<AudioBuffer> {
   let p = buffers.get(url);
   if (!p) {
     p = fetch(url)
@@ -70,7 +68,76 @@ async function playFile(url: string, gain: number) {
     p.catch(() => buffers.delete(url));
     buffers.set(url, p);
   }
-  const buffer = await p;
+  return p;
+}
+
+/** A recorded sound that can be stopped (with a short fade) before it ends. */
+export interface SoundHandle {
+  stop(fadeMs?: number): void;
+}
+
+interface LongSoundOptions {
+  gain?: number;
+  loop?: boolean;
+  /** Start somewhere random in the file, so a long recording never sounds the same twice. */
+  randomStart?: boolean;
+  /** Squeeze the sound into a phone line: no deep bass, no bright highs. */
+  phoneLine?: boolean;
+}
+
+function longSound(url: string, { gain = 0.4, loop = false, randomStart = false, phoneLine = false }: LongSoundOptions = {}): SoundHandle {
+  const a = ac();
+  let stopped = false;
+  let src: AudioBufferSourceNode | null = null;
+  let out: GainNode | null = null;
+  if (a) {
+    loadBuffer(a, url)
+      .then((buffer) => {
+        if (stopped) return;
+        src = a.createBufferSource();
+        src.buffer = buffer;
+        src.loop = loop;
+        out = a.createGain();
+        const t = a.currentTime;
+        out.gain.setValueAtTime(0, t);
+        out.gain.linearRampToValueAtTime(gain, t + 0.08);
+        let node: AudioNode = src;
+        if (phoneLine) {
+          const low = a.createBiquadFilter();
+          low.type = "highpass";
+          low.frequency.value = 450;
+          const high = a.createBiquadFilter();
+          high.type = "lowpass";
+          high.frequency.value = 2800;
+          const nasal = a.createBiquadFilter();
+          nasal.type = "peaking";
+          nasal.frequency.value = 1500;
+          nasal.Q.value = 1.2;
+          nasal.gain.value = 6;
+          node = node.connect(low).connect(high).connect(nasal);
+        }
+        node.connect(out).connect(a.destination);
+        src.start(0, randomStart ? Math.random() * Math.max(0, buffer.duration - 3) : 0);
+      })
+      .catch(() => undefined);
+  }
+  return {
+    stop(fadeMs = 250) {
+      stopped = true;
+      if (!a || !src || !out) return;
+      const t = a.currentTime;
+      out.gain.cancelScheduledValues(t);
+      out.gain.setValueAtTime(out.gain.value, t);
+      out.gain.linearRampToValueAtTime(0, t + fadeMs / 1000);
+      src.stop(t + fadeMs / 1000 + 0.05);
+    },
+  };
+}
+
+async function playFile(url: string, gain: number) {
+  const a = ac();
+  if (!a) return;
+  const buffer = await loadBuffer(a, url);
   const src = a.createBufferSource();
   src.buffer = buffer;
   // a little variety, so Minu does not sound like a machine
@@ -80,6 +147,89 @@ async function playFile(url: string, gain: number) {
   src.connect(g).connect(a.destination);
   src.start();
 }
+
+// ---- Background music ---------------------------------------------------
+// The first minute of the soundtrack, on a loop. Very quiet on purpose. Each
+// minute fades into the next, so the loop point is never heard.
+
+const MUSIC_URL = "/sfx/music-theme.mp3";
+/** Kept as low as possible: the music should sit far behind everything else. */
+export const MUSIC_VOLUME = 0.045;
+const MUSIC_CROSSFADE = 3;
+const MUSIC_FADE_IN = 4;
+
+let musicWanted = false;
+let musicTimer: number | undefined;
+let musicLive: { src: AudioBufferSourceNode; gain: GainNode }[] = [];
+
+function playMusicCopy(a: AudioContext, buffer: AudioBuffer, at: number, fadeIn: number) {
+  const src = a.createBufferSource();
+  src.buffer = buffer;
+  const gain = a.createGain();
+  const end = at + buffer.duration;
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(MUSIC_VOLUME, at + fadeIn);
+  gain.gain.setValueAtTime(MUSIC_VOLUME, end - MUSIC_CROSSFADE);
+  gain.gain.linearRampToValueAtTime(0, end);
+  src.connect(gain).connect(a.destination);
+  src.start(at);
+  src.stop(end + 0.05);
+  const node = { src, gain };
+  musicLive.push(node);
+  src.onended = () => (musicLive = musicLive.filter((n) => n !== node));
+  // Queue the next minute a few seconds before this one starts fading out.
+  const next = end - MUSIC_CROSSFADE;
+  musicTimer = window.setTimeout(() => {
+    if (musicWanted) playMusicCopy(a, buffer, next, MUSIC_CROSSFADE);
+  }, Math.max(0, (next - a.currentTime - 5) * 1000));
+}
+
+function startMusic() {
+  const a = ac();
+  if (!a) return;
+  // Browsers only allow sound after the player clicks: wait until audio runs.
+  if (a.state !== "running") {
+    const onChange = () => {
+      if (a.state !== "running") return;
+      a.removeEventListener("statechange", onChange);
+      if (musicWanted && musicLive.length === 0) startMusic();
+    };
+    a.addEventListener("statechange", onChange);
+    return;
+  }
+  loadBuffer(a, MUSIC_URL)
+    .then((buffer) => {
+      if (musicWanted && musicLive.length === 0) playMusicCopy(a, buffer, a.currentTime + 0.1, MUSIC_FADE_IN);
+    })
+    .catch(() => undefined);
+}
+
+function stopMusic() {
+  window.clearTimeout(musicTimer);
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  for (const { src, gain } of musicLive) {
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(gain.gain.value, t);
+    gain.gain.linearRampToValueAtTime(0, t + 1);
+    src.stop(t + 1.05);
+  }
+  musicLive = [];
+}
+
+export const music = {
+  /** Play or stop the soundtrack. Safe to call often; it only acts on a change. */
+  setEnabled(on: boolean) {
+    if (on === musicWanted) return;
+    musicWanted = on;
+    if (on) startMusic();
+    else stopMusic();
+  },
+  /** Call on the player's first click: lets the browser start audio. */
+  unlock() {
+    if (musicWanted) ac();
+  },
+};
 
 export const sfx = {
   setMuted(m: boolean) {
@@ -123,6 +273,14 @@ export const sfx = {
   stamp() {
     noise(0.12, { freq: 250, type: "lowpass", gain: 0.25 });
     tone(70, 0.15, { gain: 0.12 });
+  },
+  /** The phone ringing (recording). Stop it when Ammi Slimane picks up. */
+  phoneRing(): SoundHandle {
+    return longSound("/sfx/phone-ring.mp3", { gain: 0.45 });
+  },
+  /** Ammi Slimane's voice down the phone line: gibberish, looped while his words appear. */
+  babble(): SoundHandle {
+    return longSound("/sfx/slimane-babble.mp3", { gain: 0.55, loop: true, randomStart: true, phoneLine: true });
   },
   /** A cat's meow: its recording (La Sonothèque), or a synthesized meow in its own voice if the file is missing. */
   meow(file = "/sfx/minu-meow.wav", voice?: { pitch: number; length: number }) {

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
-import { sfx } from "@/lib/sfx";
+import { music, sfx } from "@/lib/sfx";
 import { ACTIVE_CASE_ID, getCase } from "./cases";
 import { translate, type Lang, type UIKey } from "./i18n";
 import type { CaseDefinition, ClueCategory, ClueDef, ConclusionResult } from "./types";
@@ -72,6 +72,8 @@ interface PersistedState {
   solved: boolean;
   lampOn: boolean;
   muted: boolean;
+  /** Background music. It also stays silent while all sound is off. */
+  musicOn: boolean;
 }
 
 interface GameState extends PersistedState {
@@ -105,6 +107,7 @@ const initialPersisted: PersistedState = {
   solved: false,
   lampOn: true,
   muted: false,
+  musicOn: true,
 };
 
 type Action =
@@ -130,6 +133,7 @@ type Action =
   | { type: "CONCLUDE"; result: ConclusionResult }
   | { type: "TOGGLE_LAMP" }
   | { type: "TOGGLE_MUTE" }
+  | { type: "TOGGLE_MUSIC" }
   | { type: "RESET" };
 
 const topZ = (ws: WindowState[]) => ws.reduce((m, w) => Math.max(m, w.z), 0);
@@ -215,8 +219,10 @@ function reducer(state: GameState, a: Action): GameState {
       return { ...state, lampOn: !state.lampOn };
     case "TOGGLE_MUTE":
       return { ...state, muted: !state.muted };
+    case "TOGGLE_MUSIC":
+      return { ...state, musicOn: !state.musicOn };
     case "RESET":
-      return { ...initialPersisted, introSeen: true, runId: state.runId + 1, muted: state.muted, overlay: null, terminalInject: null };
+      return { ...initialPersisted, introSeen: true, runId: state.runId + 1, muted: state.muted, musicOn: state.musicOn, overlay: null, terminalInject: null };
   }
 }
 
@@ -304,6 +310,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     sfx.setMuted(state.muted);
   }, [state.muted]);
+
+  // Background music: on unless the player turned it (or all sound) off.
+  useEffect(() => {
+    music.setEnabled(state.musicOn && !state.muted);
+  }, [state.musicOn, state.muted]);
+
+  // Browsers start audio only after a click; the first click starts the music.
+  useEffect(() => {
+    const unlock = () => music.unlock();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
 
   const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((x) => x.id !== id)), []);
 

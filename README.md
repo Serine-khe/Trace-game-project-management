@@ -104,4 +104,8 @@ In production, `rules.ts` (and the solution) belongs on the server. The mock imp
 ## Credits
 
 - Cat meow (Minu): "Petit miaulement d'un chat" (ID 0494), La Sonothèque, https://lasonotheque.org
-- Desk and computer art: TRACE Figma design.
+- Cat meows (Kate, Simba): generated with ElevenLabs sound effects.
+- Phone ringing: "Phone Ringing" by Dragon Studio (Pixabay, ID 382734), Pixabay Content License.
+- Music: "Horror Background Music" by Mondamusic (Pixabay, ID 589201), Pixabay Content License. The game loops its first minute (`public/sfx/music-theme.mp3`).
+- Ammi Slimane's voice: "Male Talking Gibberish Sound Effect" (source to be added). Portrait of Ammi Slimane: generated with Gemini.
+- Desk and computer art: TRACE Figma design. Evidence photos (`public/art/evidence/`): generated prints from `Design/generated/evidence/`, cut out of their white background.

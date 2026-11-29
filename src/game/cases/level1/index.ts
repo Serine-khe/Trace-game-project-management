@@ -3,9 +3,10 @@ import type { CaseDefinition } from "@/game/types";
 import { TABLES } from "./tables";
 
 // LEVEL 1 · The Match Money / L'argent du match.
-// Skills: AND, BETWEEN, ORDER BY. Three proofs: there, lied, why.
+// Skills: comparing (<, >, <=, >=, BETWEEN), AND, ORDER BY. No JOIN or
+// GROUP BY yet: names are written in every table. Three proofs: there, lied, why.
 
-/** What each person says, by staff_id. Also used by the clue rules. */
+/** What each person says, by person number. */
 export const SAYS = {
   1: { en: "I locked the office at 15:50. The box was inside.", fr: "J'ai fermé le bureau à 15 h 50. La boîte était dedans." },
   2: {
@@ -136,6 +137,7 @@ export const LEVEL_1: Localizable<CaseDefinition> = {
       id: "office",
       title: { en: "The club office", fr: "Le bureau du club" },
       scene: "door",
+      image: "evidence/level1.webp",
       caption: { en: "The door and the lock are not broken.", fr: "La porte et la serrure ne sont pas cassées." },
       back: { en: "Look under the flags?", fr: "Regarder sous les drapeaux ?" },
     },
@@ -275,14 +277,14 @@ export const LEVEL_1: Localizable<CaseDefinition> = {
     {
       title: { en: "Why they did it", fr: "Pourquoi" },
       text: {
-        en: "The table is loans. Look at the column amount, or at pay_back_on: is a loan due today?",
-        fr: "La table est loans. Regarde la colonne amount, ou pay_back_on : une dette est-elle à rendre aujourd'hui ?",
+        en: "The table is loans. Put the biggest loans first with ORDER BY amount DESC. Then look at pay_back_on: is a loan due today?",
+        fr: "La table est loans. Mets les plus grosses dettes en premier avec ORDER BY amount DESC. Puis regarde pay_back_on : une dette est-elle à rendre aujourd'hui ?",
       },
     },
     {
       title: { en: "Why they did it", fr: "Pourquoi" },
       text: { en: "Write this, my child:", fr: "Écris ça, mon enfant :" },
-      sql: "SELECT * FROM loans WHERE amount > 10000;",
+      sql: "SELECT * FROM loans ORDER BY amount DESC;",
     },
   ],
 

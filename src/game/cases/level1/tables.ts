@@ -4,6 +4,7 @@ import type { TableDef } from "@/game/types";
 // ---------------------------------------------------------------------------
 // LEVEL 1 · The Match Money — case data. Oran, Friday 11 April 1986.
 // Same rows as scripts/check_levels.py (L1), where every solving query is tested.
+// Names are written in every table: JOIN is not taught until level 2.
 // ---------------------------------------------------------------------------
 
 export const TABLES: Localizable<TableDef>[] = [
@@ -35,25 +36,19 @@ export const TABLES: Localizable<TableDef>[] = [
     },
     columns: [
       { name: "visit_id", type: "INTEGER", key: "PK" },
-      {
-        name: "staff_id",
-        type: "INTEGER",
-        key: "FK",
-        references: "club_staff.staff_id",
-        note: { en: "The number of the person", fr: "Le numéro de la personne" },
-      },
+      { name: "name", type: "TEXT", note: { en: "Who went in", fr: "Qui est entré" } },
       { name: "went_in", type: "TEXT", note: { en: "Time: went in", fr: "Heure : entrée" } },
       { name: "came_out", type: "TEXT", note: { en: "Time: came out", fr: "Heure : sortie" } },
     ],
     rows: [
-      [1, 3, "11:40", "11:55"],
-      [2, 2, "12:30", "13:10"],
-      [3, 4, "13:15", "13:20"],
-      [4, 1, "14:30", "15:50"],
-      [5, 4, "16:05", "16:08"],
-      [6, 3, "16:20", "16:24"],
-      [7, 2, "16:29", "16:36"],
-      [8, 1, "16:50", "16:55"],
+      [1, "Kheira M.", "11:40", "11:55"],
+      [2, "Abdelkader Z.", "12:30", "13:10"],
+      [3, "Houari B.", "13:15", "13:20"],
+      [4, "Miloud A.", "14:30", "15:50"],
+      [5, "Houari B.", "16:05", "16:08"],
+      [6, "Kheira M.", "16:20", "16:24"],
+      [7, "Abdelkader Z.", "16:29", "16:36"],
+      [8, "Miloud A.", "16:50", "16:55"],
     ],
   },
   {
@@ -65,23 +60,17 @@ export const TABLES: Localizable<TableDef>[] = [
     },
     columns: [
       { name: "loan_id", type: "INTEGER", key: "PK" },
-      {
-        name: "staff_id",
-        type: "INTEGER",
-        key: "FK",
-        references: "club_staff.staff_id",
-        note: { en: "The number of the person", fr: "Le numéro de la personne" },
-      },
+      { name: "name", type: "TEXT", note: { en: "Who borrowed", fr: "Qui a emprunté" } },
       { name: "lender", type: "TEXT", note: { en: "Who gave the money", fr: "Qui a donné l'argent" } },
       { name: "amount", type: "INTEGER", note: "DA" },
       { name: "pay_back_on", type: "TEXT", note: { en: "Day to pay back (YYYY-MM-DD)", fr: "Jour pour rendre (AAAA-MM-JJ)" } },
     ],
     rows: [
-      [1, 1, "Bank BEA", 8000, "1987-01-01"],
-      [2, 2, { en: "Shop Benali", fr: "Magasin Benali" }, 3500, "1986-05-15"],
-      [3, 2, "Hadj Brahim", 40000, "1986-04-11"],
-      [4, 3, { en: "The club", fr: "Le club" }, 5000, "1986-09-30"],
-      [5, 4, { en: "His brother", fr: "Son frère" }, 2000, "1986-06-01"],
+      [1, "Miloud A.", "Bank BEA", 8000, "1987-01-01"],
+      [2, "Abdelkader Z.", { en: "Shop Benali", fr: "Magasin Benali" }, 3500, "1986-05-15"],
+      [3, "Abdelkader Z.", "Hadj Brahim", 40000, "1986-04-11"],
+      [4, "Kheira M.", { en: "The club", fr: "Le club" }, 5000, "1986-09-30"],
+      [5, "Houari B.", { en: "His brother", fr: "Son frère" }, 2000, "1986-06-01"],
     ],
   },
 ];
