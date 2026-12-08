@@ -1,7 +1,7 @@
-import { deriveClues, detectClues, type DerivedRule, type QueryRule } from "@/game/clueEngine";
+import { deriveClues, detectClues, type QueryRule } from "@/game/clueEngine";
 import { getCase } from "@/game/cases";
-import * as level0Rules from "@/game/cases/level0/rules";
-import * as level1Rules from "@/game/cases/level1/rules";
+import { CASE_RULES } from "@/game/cases/rules";
+import { compileRules, evaluateConclusion } from "@/game/rulesSpec";
 import { translate, tx, type Lang, type UIKey } from "@/game/i18n";
 import type { ConclusionResult, ConclusionSubmission, TableSchema } from "@/game/types";
 import { createCaseDatabase, type SqlJsDatabase } from "./sqlite";
@@ -14,16 +14,15 @@ import { validateQuery } from "./validate";
 // HttpInvestigationAPI once the Django backend is available.
 // ---------------------------------------------------------------------------
 
-interface CaseRules {
-  QUERY_RULES: QueryRule[];
-  DERIVED_RULES: DerivedRule[];
-  evaluateConclusion(sub: ConclusionSubmission, discovered: Set<string>): ConclusionResult;
+const compiled = new Map<string, QueryRule[]>();
+function queryRules(caseId: string): QueryRule[] {
+  let r = compiled.get(caseId);
+  if (!r) {
+    r = compileRules(CASE_RULES[caseId]?.query ?? []);
+    compiled.set(caseId, r);
+  }
+  return r;
 }
-
-const RULES: Record<string, CaseRules> = {
-  "level-0": level0Rules,
-  "level-1": level1Rules,
-};
 
 const ROW_LIMIT = 500;
 const dbs = new Map<string, Promise<SqlJsDatabase>>();
@@ -95,7 +94,7 @@ export class MockInvestigationAPI implements InvestigationAPI {
       // A touch of mechanical delay so the machine feels like a machine.
       await wait(140 + Math.random() * 160);
 
-      const detection = detectClues({ columns, rows, sql: v.sql }, RULES[caseId]?.QUERY_RULES ?? []);
+      const detection = detectClues({ columns, rows, sql: v.sql }, queryRules(caseId));
       return {
         ok: true,
         columns,
@@ -116,13 +115,13 @@ export class MockInvestigationAPI implements InvestigationAPI {
   }
 
   async deriveClues(caseId: string, discovered: string[]): Promise<string[]> {
-    return deriveClues(new Set(discovered), RULES[caseId]?.DERIVED_RULES ?? []);
+    return deriveClues(new Set(discovered), CASE_RULES[caseId]?.derived ?? []);
   }
 
   async submitConclusion(caseId: string, sub: ConclusionSubmission, discovered: string[]): Promise<ConclusionResult> {
     await wait(600);
-    const rules = RULES[caseId];
+    const rules = CASE_RULES[caseId];
     if (!rules) throw new Error(`No rules for ${caseId}`);
-    return rules.evaluateConclusion(sub, new Set(discovered));
+    return evaluateConclusion(rules.conclusion, sub, new Set(discovered));
   }
 }

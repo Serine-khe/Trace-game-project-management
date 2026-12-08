@@ -7,6 +7,7 @@ import { catForCase } from "@/game/cats";
 import { LangSwitch } from "@/components/ui/LangSwitch";
 import { Mission } from "@/components/ui/Mission";
 import { sfx } from "@/lib/sfx";
+import { backendMode, currentUser, logout } from "@/lib/auth";
 import { DeskObject, type LabelPos } from "./DeskObject";
 import { FennecArt, PhotoScene } from "./DeskArt";
 
@@ -103,6 +104,7 @@ function Obj({
 
 export function DetectiveDesk() {
   const { caseDef, state, dispatch, openOverlay, t } = useGame();
+  const user = backendMode ? currentUser() : null;
   const [scale, setScale] = useState(1);
   const [zooming, setZooming] = useState(false);
   const [caption, setCaption] = useState<string | null>(null);
@@ -382,6 +384,18 @@ export function DetectiveDesk() {
         >
           {state.musicOn && !state.muted ? t("musicOn") : t("musicOff")}
         </button>
+        {backendMode && user && (
+          <>
+            {user.role === "teacher" && (
+              <a className="hud-btn" href="/teacher">
+                {t("teacherPanel")}
+              </a>
+            )}
+            <button type="button" className="hud-btn" onClick={logout} title={user.username}>
+              {t("logout")} · {user.username}
+            </button>
+          </>
+        )}
       </div>
 
       <Mission />

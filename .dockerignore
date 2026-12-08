@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+backend
+Design
+deploy
+docs
+public/vendor
+*.log

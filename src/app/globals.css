@@ -419,6 +419,37 @@ button {
 }
 .intro__btn:hover { background: #ecdcb6; color: #1b120a; }
 
+/* Teacher panel */
+.teacher { height: 100vh; overflow: auto; padding: 24px 32px; color: #f2b45a; background: #0e0a05; font-family: var(--font-plex), monospace; font-size: 14px; }
+.teacher header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #a87634; padding-bottom: 10px; }
+.teacher h1 { font-family: var(--font-crt), monospace; font-size: 30px; letter-spacing: 0.08em; }
+.teacher h2 { font-family: var(--font-crt), monospace; font-size: 22px; margin: 22px 0 8px; color: #ffd99a; }
+.teacher table { border-collapse: collapse; min-width: 60%; }
+.teacher th, .teacher td { text-align: left; padding: 5px 12px; border-bottom: 1px solid rgba(242, 180, 90, 0.15); }
+.teacher th { color: #ffd99a; font-weight: 500; }
+.teacher button, .teacher select { color: #f2b45a; background: transparent; border: 1px solid #a87634; padding: 2px 8px; font: inherit; }
+.teacher a { color: #ffd99a; }
+.teacher__error { color: #ff9a6e; margin-top: 10px; }
+
+/* Login (backend mode) */
+.login { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.login .intro__text { margin: 6px auto 10px; }
+.login__field { display: flex; flex-direction: column; gap: 4px; width: min(320px, 100%); text-align: left; font-family: var(--font-typewriter), monospace; font-size: 13px; letter-spacing: 0.12em; color: #b49a70; }
+.login__field input {
+  padding: 10px 12px;
+  font-family: var(--font-courier), monospace;
+  font-size: 16px;
+  letter-spacing: 0;
+  color: #ecdcb6;
+  background: rgba(10, 6, 3, 0.6);
+  border: 1px solid rgba(236, 220, 182, 0.35);
+  outline: none;
+}
+.login__field input:focus { border-color: #ecdcb6; }
+.login__error { color: #ff9a7a; font-family: var(--font-courier), monospace; font-size: 14px; }
+.login__switch { background: none; border: 0; color: #b49a70; text-decoration: underline; font-family: var(--font-courier), monospace; font-size: 14px; cursor: pointer; }
+.login .intro__btn { margin-top: 8px; animation: none; }
+
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-out { to { opacity: 0; visibility: hidden; } }
 

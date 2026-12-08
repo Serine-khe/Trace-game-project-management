@@ -1,0 +1,724 @@
+{
+  "id": "level-2",
+  "number": "86-02",
+  "title": {
+    "en": "The Ghost of Dar El Yasmine",
+    "fr": "Le fantôme de Dar El Yasmine"
+  },
+  "persons": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "clues": [
+    "gold_paper",
+    "ghost_nights",
+    "same_steps",
+    "roof_key",
+    "roof_ghost_nights",
+    "mourad_says",
+    "mourad_lied",
+    "receipt",
+    "tape_ghost",
+    "farid_says",
+    "farid_slept",
+    "farid_lied"
+  ],
+  "tables": {
+    "en": [
+      {
+        "name": "house_people",
+        "columns": [
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Mourad S.",
+            "Architect, lives in Médéa"
+          ],
+          [
+            2,
+            "Farid H.",
+            "Cousin of the owner"
+          ],
+          [
+            3,
+            "Nassim B.",
+            "Wants to buy the house"
+          ],
+          [
+            4,
+            "Tahar L.",
+            "Night guard"
+          ]
+        ]
+      },
+      {
+        "name": "key_book",
+        "columns": [
+          {
+            "name": "line",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "door",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "night",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "taken_at",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "given_back",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "WORK ROOM",
+            2,
+            "1986-06-16",
+            "21:00",
+            "07:30"
+          ],
+          [
+            2,
+            "ROOF",
+            1,
+            "1986-06-16",
+            "22:40",
+            "23:30"
+          ],
+          [
+            3,
+            "WORK ROOM",
+            2,
+            "1986-06-18",
+            "21:10",
+            "07:20"
+          ],
+          [
+            4,
+            "ROOF",
+            1,
+            "1986-06-18",
+            "23:05",
+            "23:50"
+          ],
+          [
+            5,
+            "FRONT DOOR",
+            3,
+            "1986-06-19",
+            "09:00",
+            "09:40"
+          ],
+          [
+            6,
+            "WORK ROOM",
+            2,
+            "1986-06-21",
+            "20:55",
+            "07:10"
+          ],
+          [
+            7,
+            "ROOF",
+            1,
+            "1986-06-21",
+            "22:50",
+            "23:35"
+          ],
+          [
+            8,
+            "CELLAR",
+            4,
+            "1986-06-22",
+            "20:00",
+            "20:20"
+          ],
+          [
+            9,
+            "FRONT DOOR",
+            4,
+            "1986-06-24",
+            "19:00",
+            "07:00"
+          ],
+          [
+            10,
+            "ROOF",
+            1,
+            "1986-06-24",
+            "22:25",
+            "00:10"
+          ]
+        ]
+      },
+      {
+        "name": "guard_notes",
+        "columns": [
+          {
+            "name": "note_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "night",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "time",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "heard",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "1986-06-16",
+            "23:10",
+            "footsteps on the roof"
+          ],
+          [
+            2,
+            "1986-06-17",
+            "01:00",
+            "a cat on the stairs"
+          ],
+          [
+            3,
+            "1986-06-18",
+            "23:20",
+            "footsteps again: eleven steps, a stop, three steps"
+          ],
+          [
+            4,
+            "1986-06-20",
+            "22:00",
+            "only the wind"
+          ],
+          [
+            5,
+            "1986-06-21",
+            "23:15",
+            "the same footsteps"
+          ],
+          [
+            6,
+            "1986-06-24",
+            "23:30",
+            "a neighbour says: hammer noise"
+          ]
+        ]
+      }
+    ],
+    "fr": [
+      {
+        "name": "house_people",
+        "columns": [
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Mourad S.",
+            "Architecte, habite à Médéa"
+          ],
+          [
+            2,
+            "Farid H.",
+            "Cousin du propriétaire"
+          ],
+          [
+            3,
+            "Nassim B.",
+            "Veut acheter la maison"
+          ],
+          [
+            4,
+            "Tahar L.",
+            "Gardien de nuit"
+          ]
+        ]
+      },
+      {
+        "name": "key_book",
+        "columns": [
+          {
+            "name": "line",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "door",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "night",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "taken_at",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "given_back",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "WORK ROOM",
+            2,
+            "1986-06-16",
+            "21:00",
+            "07:30"
+          ],
+          [
+            2,
+            "ROOF",
+            1,
+            "1986-06-16",
+            "22:40",
+            "23:30"
+          ],
+          [
+            3,
+            "WORK ROOM",
+            2,
+            "1986-06-18",
+            "21:10",
+            "07:20"
+          ],
+          [
+            4,
+            "ROOF",
+            1,
+            "1986-06-18",
+            "23:05",
+            "23:50"
+          ],
+          [
+            5,
+            "FRONT DOOR",
+            3,
+            "1986-06-19",
+            "09:00",
+            "09:40"
+          ],
+          [
+            6,
+            "WORK ROOM",
+            2,
+            "1986-06-21",
+            "20:55",
+            "07:10"
+          ],
+          [
+            7,
+            "ROOF",
+            1,
+            "1986-06-21",
+            "22:50",
+            "23:35"
+          ],
+          [
+            8,
+            "CELLAR",
+            4,
+            "1986-06-22",
+            "20:00",
+            "20:20"
+          ],
+          [
+            9,
+            "FRONT DOOR",
+            4,
+            "1986-06-24",
+            "19:00",
+            "07:00"
+          ],
+          [
+            10,
+            "ROOF",
+            1,
+            "1986-06-24",
+            "22:25",
+            "00:10"
+          ]
+        ]
+      },
+      {
+        "name": "guard_notes",
+        "columns": [
+          {
+            "name": "note_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "night",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "time",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "heard",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "1986-06-16",
+            "23:10",
+            "des pas sur le toit"
+          ],
+          [
+            2,
+            "1986-06-17",
+            "01:00",
+            "un chat dans l'escalier"
+          ],
+          [
+            3,
+            "1986-06-18",
+            "23:20",
+            "encore des pas : onze pas, un arrêt, trois pas"
+          ],
+          [
+            4,
+            "1986-06-20",
+            "22:00",
+            "seulement le vent"
+          ],
+          [
+            5,
+            "1986-06-21",
+            "23:15",
+            "les mêmes pas"
+          ],
+          [
+            6,
+            "1986-06-24",
+            "23:30",
+            "une voisine dit : bruit de marteau"
+          ]
+        ]
+      }
+    ]
+  },
+  "rules": {
+    "query": [
+      {
+        "clueId": "ghost_nights",
+        "row": [
+          {
+            "oneOf": [
+              "footsteps on the roof",
+              "des pas sur le toit",
+              "footsteps again: eleven steps, a stop, three steps",
+              "encore des pas : onze pas, un arrêt, trois pas",
+              "the same footsteps",
+              "les mêmes pas"
+            ]
+          },
+          {
+            "contains": "1986-06-"
+          }
+        ],
+        "maxRows": 4
+      },
+      {
+        "clueId": "same_steps",
+        "row": [
+          {
+            "oneOf": [
+              "footsteps again: eleven steps, a stop, three steps",
+              "encore des pas : onze pas, un arrêt, trois pas"
+            ]
+          }
+        ]
+      },
+      {
+        "clueId": "roof_key",
+        "row": [
+          {
+            "contains": "Mourad"
+          },
+          {
+            "contains": "1986-06-24"
+          },
+          {
+            "contains": "22:25"
+          }
+        ],
+        "needs": {
+          "pred": {
+            "contains": "ROOF"
+          },
+          "sql": "door\\s*(=|LIKE|IN)\\s*\\(?[^)]*'[^']*ROOF",
+          "hint": {
+            "en": "Which key is this? Add the column door.",
+            "fr": "C'est quelle clé ? Ajoute la colonne door."
+          }
+        }
+      },
+      {
+        "clueId": "roof_ghost_nights",
+        "row": [
+          {
+            "contains": "Mourad"
+          },
+          {
+            "contains": "1986-06-21"
+          },
+          {
+            "contains": "22:50"
+          }
+        ],
+        "needs": {
+          "pred": {
+            "contains": "ROOF"
+          },
+          "sql": "door\\s*(=|LIKE|IN)\\s*\\(?[^)]*'[^']*ROOF",
+          "hint": {
+            "en": "Which key is this? Add the column door.",
+            "fr": "C'est quelle clé ? Ajoute la colonne door."
+          }
+        }
+      },
+      {
+        "clueId": "roof_ghost_nights",
+        "row": [
+          {
+            "contains": "Mourad"
+          },
+          {
+            "contains": "1986-06-16"
+          },
+          {
+            "contains": "22:40"
+          }
+        ],
+        "needs": {
+          "pred": {
+            "contains": "ROOF"
+          },
+          "sql": "door\\s*(=|LIKE|IN)\\s*\\(?[^)]*'[^']*ROOF",
+          "hint": {
+            "en": "Which key is this? Add the column door.",
+            "fr": "C'est quelle clé ? Ajoute la colonne door."
+          }
+        }
+      },
+      {
+        "clueId": "farid_slept",
+        "row": [
+          {
+            "contains": "Farid"
+          },
+          {
+            "contains": "WORK ROOM"
+          },
+          {
+            "contains": "1986-06-21"
+          }
+        ]
+      }
+    ],
+    "derived": [
+      {
+        "clueId": "mourad_lied",
+        "requires": [
+          [
+            "mourad_says"
+          ],
+          [
+            "roof_key",
+            "roof_ghost_nights"
+          ]
+        ]
+      },
+      {
+        "clueId": "tape_ghost",
+        "requires": [
+          [
+            "same_steps"
+          ],
+          [
+            "receipt"
+          ],
+          [
+            "mourad_says"
+          ]
+        ]
+      },
+      {
+        "clueId": "farid_lied",
+        "requires": [
+          [
+            "farid_says"
+          ],
+          [
+            "farid_slept"
+          ]
+        ]
+      }
+    ],
+    "conclusion": {
+      "culprit": 1,
+      "window": "w4",
+      "bonus": [
+        "roof_ghost_nights",
+        "ghost_nights"
+      ],
+      "required": [
+        {
+          "anyOf": [
+            "roof_key"
+          ],
+          "missing": {
+            "en": "One proof is missing: show that the person was there on 24 June. Who had the roof key that night?",
+            "fr": "Il manque une preuve : montre que la personne était là le 24 juin. Qui avait la clé du toit cette nuit-là ?"
+          }
+        },
+        {
+          "anyOf": [
+            "mourad_lied"
+          ],
+          "missing": {
+            "en": "One proof is missing: show that the person lied. Compare what they say with the key book.",
+            "fr": "Il manque une preuve : montre que la personne a menti. Compare ce qu'elle dit avec le cahier des clés."
+          }
+        },
+        {
+          "anyOf": [
+            "tape_ghost"
+          ],
+          "missing": {
+            "en": "One proof is missing: how did they make the ghost, and why? Read the clue paper and listen to the guard.",
+            "fr": "Il manque une preuve : comment a-t-elle fait le fantôme, et pourquoi ? Lis le papier indice et écoute le gardien."
+          }
+        }
+      ],
+      "wrong": {
+        "2": {
+          "en": "It is not Farid. He slept in the work room on the ghost nights, but he was not in the house on 24 June.",
+          "fr": "Ce n'est pas Farid. Il a dormi dans l'atelier les nuits du fantôme, mais il n'était pas dans la maison le 24 juin."
+        },
+        "3": {
+          "en": "It is not Nassim. He came only once, on the morning of 19 June.",
+          "fr": "Ce n'est pas Nassim. Il est venu une seule fois, le matin du 19 juin."
+        },
+        "4": {
+          "en": "It is not Tahar. He heard the steps and told the police. He never took the roof key.",
+          "fr": "Ce n'est pas Tahar. Il a entendu les pas et a prévenu la police. Il n'a jamais pris la clé du toit."
+        }
+      },
+      "wrongDefault": {
+        "en": "Your proofs do not show this.",
+        "fr": "Tes preuves ne montrent pas ça."
+      },
+      "wrongNudge": {
+        "en": "The hole is near the stairs to the roof. Who had the roof key on 24 June?",
+        "fr": "Le trou est près de l'escalier du toit. Qui avait la clé du toit le 24 juin ?"
+      },
+      "windowWrong": {
+        "en": "The time is wrong. When did this person have the roof key on 24 June?",
+        "fr": "L'heure n'est pas bonne. Quand est-ce que cette personne avait la clé du toit le 24 juin ?"
+      },
+      "headlines": {
+        "wrong": {
+          "en": "This is not the right person.",
+          "fr": "Ce n'est pas la bonne personne."
+        },
+        "insufficient": {
+          "en": "Right person! But something is missing.",
+          "fr": "Bonne personne ! Mais il manque quelque chose."
+        },
+        "solved": {
+          "en": "Well done! It was Mourad.",
+          "fr": "Bravo ! C'était Mourad."
+        }
+      },
+      "solvedFeedback": [
+        {
+          "en": "Mourad had the roof key on every ghost night, and on 24 June from 22:25 to 00:10. He said he is never there at night.",
+          "fr": "Mourad avait la clé du toit chaque nuit du fantôme, et le 24 juin de 22 h 25 à 0 h 10. Il a dit qu'il n'est jamais là la nuit."
+        },
+        {
+          "en": "The ghost was a tape: the same steps every night, played on a tape recorder he bought in Algiers. He scared the workers away to find the gold.",
+          "fr": "Le fantôme était une cassette : les mêmes pas chaque nuit, joués sur un magnétophone acheté à Alger. Il a fait peur aux ouvriers pour trouver l'or."
+        }
+      ]
+    }
+  }
+}

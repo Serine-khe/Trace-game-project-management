@@ -1,0 +1,566 @@
+{
+  "id": "level-1",
+  "number": "86-01",
+  "title": {
+    "en": "The Match Money",
+    "fr": "L'argent du match"
+  },
+  "persons": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "clues": [
+    "box_gone",
+    "houari_visit",
+    "kheira_visit",
+    "kheira_saw_box",
+    "abdelkader_visit",
+    "abdelkader_says",
+    "penalty_paper",
+    "abdelkader_lied",
+    "header",
+    "abdelkader_loan"
+  ],
+  "tables": {
+    "en": [
+      {
+        "name": "club_staff",
+        "columns": [
+          {
+            "name": "staff_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Miloud A.",
+            "Counts the money"
+          ],
+          [
+            2,
+            "Abdelkader Z.",
+            "Works in the club office"
+          ],
+          [
+            3,
+            "Kheira M.",
+            "Sells tickets"
+          ],
+          [
+            4,
+            "Houari B.",
+            "Washes the team clothes"
+          ]
+        ]
+      },
+      {
+        "name": "office_visits",
+        "columns": [
+          {
+            "name": "visit_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "went_in",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "came_out",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Kheira M.",
+            "11:40",
+            "11:55"
+          ],
+          [
+            2,
+            "Abdelkader Z.",
+            "12:30",
+            "13:10"
+          ],
+          [
+            3,
+            "Houari B.",
+            "13:15",
+            "13:20"
+          ],
+          [
+            4,
+            "Miloud A.",
+            "14:30",
+            "15:50"
+          ],
+          [
+            5,
+            "Houari B.",
+            "16:05",
+            "16:08"
+          ],
+          [
+            6,
+            "Kheira M.",
+            "16:20",
+            "16:24"
+          ],
+          [
+            7,
+            "Abdelkader Z.",
+            "16:29",
+            "16:36"
+          ],
+          [
+            8,
+            "Miloud A.",
+            "16:50",
+            "16:55"
+          ]
+        ]
+      },
+      {
+        "name": "loans",
+        "columns": [
+          {
+            "name": "loan_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "lender",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "amount",
+            "type": "INTEGER",
+            "key": null
+          },
+          {
+            "name": "pay_back_on",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Miloud A.",
+            "Bank BEA",
+            8000,
+            "1987-01-01"
+          ],
+          [
+            2,
+            "Abdelkader Z.",
+            "Shop Benali",
+            3500,
+            "1986-05-15"
+          ],
+          [
+            3,
+            "Abdelkader Z.",
+            "Hadj Brahim",
+            40000,
+            "1986-04-11"
+          ],
+          [
+            4,
+            "Kheira M.",
+            "The club",
+            5000,
+            "1986-09-30"
+          ],
+          [
+            5,
+            "Houari B.",
+            "His brother",
+            2000,
+            "1986-06-01"
+          ]
+        ]
+      }
+    ],
+    "fr": [
+      {
+        "name": "club_staff",
+        "columns": [
+          {
+            "name": "staff_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Miloud A.",
+            "Compte l'argent"
+          ],
+          [
+            2,
+            "Abdelkader Z.",
+            "Travaille au bureau du club"
+          ],
+          [
+            3,
+            "Kheira M.",
+            "Vend les tickets"
+          ],
+          [
+            4,
+            "Houari B.",
+            "Lave les tenues de l'équipe"
+          ]
+        ]
+      },
+      {
+        "name": "office_visits",
+        "columns": [
+          {
+            "name": "visit_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "went_in",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "came_out",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Kheira M.",
+            "11:40",
+            "11:55"
+          ],
+          [
+            2,
+            "Abdelkader Z.",
+            "12:30",
+            "13:10"
+          ],
+          [
+            3,
+            "Houari B.",
+            "13:15",
+            "13:20"
+          ],
+          [
+            4,
+            "Miloud A.",
+            "14:30",
+            "15:50"
+          ],
+          [
+            5,
+            "Houari B.",
+            "16:05",
+            "16:08"
+          ],
+          [
+            6,
+            "Kheira M.",
+            "16:20",
+            "16:24"
+          ],
+          [
+            7,
+            "Abdelkader Z.",
+            "16:29",
+            "16:36"
+          ],
+          [
+            8,
+            "Miloud A.",
+            "16:50",
+            "16:55"
+          ]
+        ]
+      },
+      {
+        "name": "loans",
+        "columns": [
+          {
+            "name": "loan_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "lender",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "amount",
+            "type": "INTEGER",
+            "key": null
+          },
+          {
+            "name": "pay_back_on",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Miloud A.",
+            "Bank BEA",
+            8000,
+            "1987-01-01"
+          ],
+          [
+            2,
+            "Abdelkader Z.",
+            "Magasin Benali",
+            3500,
+            "1986-05-15"
+          ],
+          [
+            3,
+            "Abdelkader Z.",
+            "Hadj Brahim",
+            40000,
+            "1986-04-11"
+          ],
+          [
+            4,
+            "Kheira M.",
+            "Le club",
+            5000,
+            "1986-09-30"
+          ],
+          [
+            5,
+            "Houari B.",
+            "Son frère",
+            2000,
+            "1986-06-01"
+          ]
+        ]
+      }
+    ]
+  },
+  "rules": {
+    "query": [
+      {
+        "clueId": "houari_visit",
+        "row": [
+          {
+            "contains": "Houari"
+          },
+          {
+            "contains": "16:05"
+          }
+        ]
+      },
+      {
+        "clueId": "kheira_visit",
+        "row": [
+          {
+            "contains": "Kheira"
+          },
+          {
+            "contains": "16:20"
+          }
+        ]
+      },
+      {
+        "clueId": "abdelkader_visit",
+        "row": [
+          {
+            "contains": "Abdelkader"
+          },
+          {
+            "contains": "16:29"
+          }
+        ]
+      },
+      {
+        "clueId": "abdelkader_visit",
+        "row": [
+          {
+            "contains": "Abdelkader"
+          },
+          {
+            "contains": "16:36"
+          }
+        ]
+      },
+      {
+        "clueId": "abdelkader_loan",
+        "row": [
+          {
+            "contains": "Abdelkader"
+          },
+          {
+            "approx": 40000
+          }
+        ]
+      }
+    ],
+    "derived": [
+      {
+        "clueId": "abdelkader_lied",
+        "requires": [
+          [
+            "abdelkader_says"
+          ],
+          [
+            "abdelkader_visit"
+          ],
+          [
+            "penalty_paper"
+          ]
+        ]
+      },
+      {
+        "clueId": "header",
+        "requires": [
+          [
+            "abdelkader_says"
+          ],
+          [
+            "penalty_paper"
+          ]
+        ]
+      }
+    ],
+    "conclusion": {
+      "culprit": 2,
+      "window": "w3",
+      "bonus": [
+        "header",
+        "kheira_saw_box"
+      ],
+      "required": [
+        {
+          "anyOf": [
+            "abdelkader_visit"
+          ],
+          "missing": {
+            "en": "One proof is missing: show that the person was there. Look at the office visits.",
+            "fr": "Il manque une preuve : montre que la personne était là. Regarde les visites du bureau."
+          }
+        },
+        {
+          "anyOf": [
+            "abdelkader_lied",
+            "header"
+          ],
+          "missing": {
+            "en": "One proof is missing: show that the person lied. Compare what they say with the newspaper.",
+            "fr": "Il manque une preuve : montre que la personne a menti. Compare ce qu'elle dit avec le journal."
+          }
+        },
+        {
+          "anyOf": [
+            "abdelkader_loan"
+          ],
+          "missing": {
+            "en": "One proof is missing: why did the person do it? Look at the loans.",
+            "fr": "Il manque une preuve : pourquoi la personne l'a fait ? Regarde les dettes."
+          }
+        }
+      ],
+      "wrong": {
+        "3": {
+          "en": "It is not Kheira. The guard saw her leave with empty hands.",
+          "fr": "Ce n'est pas Kheira. Le gardien l'a vue sortir les mains vides."
+        },
+        "4": {
+          "en": "It is not Houari. He left at 16:08, and Kheira still saw the box at 16:20.",
+          "fr": "Ce n'est pas Houari. Il est sorti à 16 h 08, et Kheira a encore vu la boîte à 16 h 20."
+        }
+      },
+      "wrongDefault": {
+        "en": "Your proofs do not show this.",
+        "fr": "Tes preuves ne montrent pas ça."
+      },
+      "wrongNudge": {
+        "en": "Who went into the office after Kheira saw the box?",
+        "fr": "Qui est entré au bureau après que Kheira a vu la boîte ?"
+      },
+      "windowWrong": {
+        "en": "The time is wrong. When was this person in the office?",
+        "fr": "L'heure n'est pas bonne. Quand est-ce que cette personne était au bureau ?"
+      },
+      "headlines": {
+        "wrong": {
+          "en": "This is not the right person.",
+          "fr": "Ce n'est pas la bonne personne."
+        },
+        "insufficient": {
+          "en": "Right person! But something is missing.",
+          "fr": "Bonne personne ! Mais il manque quelque chose."
+        },
+        "solved": {
+          "en": "Well done! It was Abdelkader.",
+          "fr": "Bravo ! C'était Abdelkader."
+        }
+      },
+      "solvedFeedback": [
+        {
+          "en": "He was in the office from 16:29 to 16:36. He said he watched the goal, but he was not there. And he owed 40,000 DA.",
+          "fr": "Il était au bureau de 16 h 29 à 16 h 36. Il a dit qu'il a vu le but, mais il n'était pas là. Et il devait 40 000 DA."
+        }
+      ]
+    }
+  }
+}

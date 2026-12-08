@@ -267,6 +267,23 @@ const UI = {
   errIncomplete: { en: "The query is not finished.", fr: "La requête n'est pas finie." },
   errIncompleteHint: { en: "Did you forget a quote ' or a )?", fr: "Tu as oublié un guillemet ' ou une ) ?" },
   errOther: { en: "The computer says: {x}", fr: "L'ordinateur dit : {x}" },
+  errTimeout: { en: "The query took too long. Try a simpler one.", fr: "La requête a pris trop de temps. Essaie plus simple." },
+  errWorker: { en: "The records computer is busy. Try again in a moment.", fr: "L'ordinateur des archives est occupé. Réessaie dans un moment." },
+  errServer: { en: "The records server does not answer.", fr: "Le serveur des archives ne répond pas." },
+
+  // login (backend mode)
+  loginTitle: { en: "Detective, sign in", fr: "Inspecteur, connecte-toi" },
+  loginSub: { en: "Your progress is saved on the police server.", fr: "Ta progression est gardée sur le serveur de la police." },
+  username: { en: "Name", fr: "Nom" },
+  password: { en: "Password", fr: "Mot de passe" },
+  signIn: { en: "Sign in", fr: "Se connecter" },
+  signUp: { en: "Create my account", fr: "Créer mon compte" },
+  toSignUp: { en: "No account yet? Create one", fr: "Pas encore de compte ? Crée-le" },
+  toSignIn: { en: "I already have an account", fr: "J'ai déjà un compte" },
+  loginFailed: { en: "Wrong name or password.", fr: "Nom ou mot de passe incorrect." },
+  signUpFailed: { en: "Could not create the account: {x}", fr: "Impossible de créer le compte : {x}" },
+  logout: { en: "Sign out", fr: "Se déconnecter" },
+  teacherPanel: { en: "Teacher", fr: "Enseignant" },
 } satisfies Record<string, Pair>;
 
 export type UIKey = keyof typeof UI;

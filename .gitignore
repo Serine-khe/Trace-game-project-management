@@ -5,3 +5,7 @@ public/vendor
 *.tsbuildinfo
 next-env.d.ts
 .env*.local
+.env
+__pycache__/
+*.pyc
+*.sqlite3

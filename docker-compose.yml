@@ -1,0 +1,131 @@
+# TRACE — every service on one machine (development, and the fallback demo).
+#   docker compose up --build        then open http://localhost
+# Dashboards: Traefik http://localhost:8080 · Consul http://localhost:8500
+#             RabbitMQ http://localhost:15672 (trace / trace)
+# For one service per server, see deploy/ and docs/DEPLOYMENT.md.
+
+x-consul: &consul-env
+  CONSUL_URL: http://consul:8500
+
+services:
+  # ---- infrastructure -------------------------------------------------------
+  consul:
+    image: hashicorp/consul:1.19
+    command: agent -dev -client=0.0.0.0 -ui -log-level=warn
+    ports: ["8500:8500"]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: trace
+      RABBITMQ_DEFAULT_PASS: trace
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 30
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: trace
+      POSTGRES_PASSWORD: trace
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "trace"]
+      interval: 3s
+      retries: 30
+
+  traefik:
+    image: traefik:v3.2
+    environment:
+      TRAEFIK_ENTRYPOINTS_WEB_ADDRESS: ":80"
+      TRAEFIK_PROVIDERS_CONSULCATALOG_ENDPOINT_ADDRESS: consul:8500
+      TRAEFIK_PROVIDERS_CONSULCATALOG_EXPOSEDBYDEFAULT: "false"
+      TRAEFIK_PROVIDERS_CONSULCATALOG_REFRESHINTERVAL: 5s
+      TRAEFIK_API_DASHBOARD: "true"
+      TRAEFIK_API_INSECURE: "true"
+      TRAEFIK_ACCESSLOG: "true"
+    ports: ["80:80", "8080:8080"]
+    depends_on: [consul]
+
+  # ---- TRACE services -------------------------------------------------------
+  auth-service:
+    build: { context: ./backend, dockerfile: services/auth/Dockerfile }
+    environment:
+      <<: *consul-env
+      SERVICE_NAME: auth-service
+      SERVICE_PORT: "8001"
+      TRAEFIK_RULE: PathPrefix(`/api/auth`)
+      DB_HOST: postgres
+      DB_NAME: trace_auth
+      DJANGO_SECRET_KEY: ${AUTH_SECRET_KEY:-change-me-auth}
+      TEACHER_USERNAME: ${TEACHER_USERNAME:-teacher}
+      TEACHER_PASSWORD: ${TEACHER_PASSWORD:-teacher123}
+    volumes: ["jwtkeys:/keys"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      consul: { condition: service_started }
+
+  game-service-1:
+    build: { context: ./backend, dockerfile: services/game/Dockerfile }
+    environment: &game-env
+      <<: *consul-env
+      SERVICE_NAME: game-service
+      SERVICE_ID: game-service-1
+      SERVICE_PORT: "8002"
+      TRAEFIK_RULE: PathPrefix(`/api/game`)
+      DB_HOST: postgres
+      DB_NAME: trace_game
+      RABBITMQ_URL: amqp://trace:trace@rabbitmq:5672/%2F
+      DJANGO_SECRET_KEY: ${GAME_SECRET_KEY:-change-me-game}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_started }
+
+  # A second copy: Traefik balances /api/game between the two.
+  game-service-2:
+    build: { context: ./backend, dockerfile: services/game/Dockerfile }
+    environment:
+      <<: *game-env
+      SERVICE_ID: game-service-2
+    depends_on:
+      game-service-1: { condition: service_healthy }
+
+  query-worker-1:
+    build: { context: ./backend, dockerfile: services/query_worker/Dockerfile }
+    environment: &worker-env
+      <<: *consul-env
+      SERVICE_NAME: query-worker
+      SERVICE_ID: query-worker-1
+      RABBITMQ_URL: amqp://trace:trace@rabbitmq:5672/%2F
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
+  query-worker-2:
+    build: { context: ./backend, dockerfile: services/query_worker/Dockerfile }
+    environment:
+      <<: *worker-env
+      SERVICE_ID: query-worker-2
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
+  frontend:
+    build: { context: ., dockerfile: Dockerfile }
+    environment:
+      <<: *consul-env
+      SERVICE_NAME: frontend
+      SERVICE_PORT: "3000"
+      TRAEFIK_RULE: PathPrefix(`/`)
+    depends_on: [consul]
+
+volumes:
+  pgdata:
+  jwtkeys:

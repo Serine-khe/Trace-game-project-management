@@ -2,12 +2,14 @@ import { localize, type Lang, type Localizable } from "@/game/i18n";
 import type { CaseDefinition } from "@/game/types";
 import { LEVEL_0 } from "./level0";
 import { LEVEL_1 } from "./level1";
+import { LEVEL_2 } from "./level2";
 
 // Case 014 (The Missing Ledger) is kept in ./case014 for reference only; it was
 // written for the earlier, more complex game and is not playable here.
 const CASES: Record<string, Localizable<CaseDefinition>> = {
   "level-0": LEVEL_0,
   "level-1": LEVEL_1,
+  "level-2": LEVEL_2,
 };
 
 const cache = new Map<string, CaseDefinition>();
