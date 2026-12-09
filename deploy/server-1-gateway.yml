@@ -1,0 +1,36 @@
+# SERVER 1 · gateway: Consul (registry), Traefik (reverse proxy / load balancer), web UI.
+#   docker compose -f deploy/server-1-gateway.yml --env-file deploy/.env up -d --build
+# Players open http://GATEWAY_IP · Traefik http://GATEWAY_IP:8080 · Consul http://GATEWAY_IP:8500
+services:
+  consul:
+    image: hashicorp/consul:1.19
+    command: agent -dev -client=0.0.0.0 -ui -log-level=warn
+    ports: ["8500:8500"]
+    restart: unless-stopped
+
+  traefik:
+    image: traefik:v3.2
+    environment:
+      TRAEFIK_ENTRYPOINTS_WEB_ADDRESS: ":80"
+      TRAEFIK_PROVIDERS_CONSULCATALOG_ENDPOINT_ADDRESS: consul:8500
+      TRAEFIK_PROVIDERS_CONSULCATALOG_EXPOSEDBYDEFAULT: "false"
+      TRAEFIK_PROVIDERS_CONSULCATALOG_REFRESHINTERVAL: 5s
+      TRAEFIK_API_DASHBOARD: "true"
+      TRAEFIK_API_INSECURE: "true"
+      TRAEFIK_ACCESSLOG: "true"
+    ports: ["80:80", "8080:8080"]
+    depends_on: [consul]
+    restart: unless-stopped
+
+  frontend:
+    build: { context: .., dockerfile: Dockerfile }
+    environment:
+      CONSUL_URL: http://consul:8500
+      SERVICE_NAME: frontend
+      SERVICE_ID: frontend-1
+      SERVICE_PORT: "3000"
+      SERVICE_ADDRESS: ${GATEWAY_IP}
+      TRAEFIK_RULE: PathPrefix(`/`)
+    ports: ["3000:3000"]
+    depends_on: [consul]
+    restart: unless-stopped

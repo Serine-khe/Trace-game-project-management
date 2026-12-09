@@ -51,6 +51,8 @@ export interface PersonProfile {
   known: string[];
   /** Suspects get a card on the board and can be accused. Default: true. */
   suspect?: boolean;
+  /** Can be named in the answer even when not a suspect (level 5's hidden culprit). */
+  inAnswer?: boolean;
   /** What this person says, shown on their card. */
   says?: string;
   /** Clues granted when the player reads their card. */
@@ -128,6 +130,15 @@ export interface Briefing {
   grants?: string[];
 }
 
+/** A badge opens tables (level 6). The first badge is held from the start. */
+export interface CaseBadge {
+  id: string;
+  /** Tables this badge can read (all of them, not only the new ones). */
+  tables: string[];
+  /** Any one of these clues gives the badge. */
+  unlockedBy?: string[];
+}
+
 export interface CaseDefinition {
   id: string;
   number: string;
@@ -151,6 +162,10 @@ export interface CaseDefinition {
   /** Statement id -> clues granted when the player reads that statement. */
   statementGrants?: Record<string, string[]>;
   hints: Hint[];
+  /** Who answers the desk phone. Default: Ammi Slimane, with his portrait. */
+  caller?: { name: string; calling: string; hello: string; image?: string | null; voiceRate?: number };
+  /** Tables locked by badge (level 6). */
+  badges?: CaseBadge[];
   conclusion: ConclusionSpec;
   /** The cat on the desk. Default: the cats take turns by level (see game/cats.ts). */
   cat?: "minu" | "kate" | "simba";

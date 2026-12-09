@@ -1,0 +1,29 @@
+# SERVER 2 · data: PostgreSQL (trace_auth + trace_game) and RabbitMQ (message broker).
+#   docker compose -f deploy/server-2-data.yml --env-file deploy/.env up -d
+# RabbitMQ dashboard: http://DATA_IP:15672 (trace / RABBIT_PASSWORD)
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: trace
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../backend/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["5432:5432"]
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: trace
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD}
+      RABBITMQ_ERLANG_COOKIE: trace-rabbitmq-cookie
+    volumes: ["rabbitdata:/var/lib/rabbitmq"]
+    ports: ["5672:5672", "15672:15672"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  rabbitdata:

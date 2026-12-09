@@ -39,7 +39,8 @@ export type QueryResponse = QuerySuccess | QueryFailure;
 export interface InvestigationAPI {
   readonly mode: "mock" | "http";
   getSchema(caseId: string, lang: Lang): Promise<TableSchema[]>;
-  runQuery(caseId: string, sql: string, lang: Lang): Promise<QueryResponse>;
+  /** `discovered` decides the badge in mock mode; the server uses its own record. */
+  runQuery(caseId: string, sql: string, lang: Lang, discovered?: string[]): Promise<QueryResponse>;
   /** Clues that follow from combinations of already-discovered clues. */
   deriveClues(caseId: string, discovered: string[]): Promise<string[]>;
   submitConclusion(

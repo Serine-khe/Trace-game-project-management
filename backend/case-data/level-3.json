@@ -1,0 +1,832 @@
+{
+  "id": "level-3",
+  "number": "86-03",
+  "title": {
+    "en": "The Jewels of Ath Yenni",
+    "fr": "Les bijoux d'Ath Yenni"
+  },
+  "persons": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "clues": [
+    "safe_closed",
+    "lyes_safe",
+    "ourida_safe",
+    "ourida_says",
+    "ourida_lied",
+    "lyes_says",
+    "letter",
+    "sold_before",
+    "sold_total",
+    "lyes_off",
+    "lyes_lied",
+    "five_names",
+    "sold_jewels",
+    "window_inside"
+  ],
+  "tables": {
+    "en": [
+      {
+        "name": "shop_people",
+        "columns": [
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Mokrane S.",
+            "The boss"
+          ],
+          [
+            2,
+            "Lyes S.",
+            "Son of the boss"
+          ],
+          [
+            3,
+            "Ourida H.",
+            "Does the accounts"
+          ],
+          [
+            4,
+            "Belkacem B.",
+            "Repairs locks"
+          ],
+          [
+            5,
+            "Arezki O.",
+            "Makes jewels"
+          ]
+        ]
+      },
+      {
+        "name": "safe_room",
+        "columns": [
+          {
+            "name": "entry_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "went_in",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "came_out",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "08:30",
+            "08:45"
+          ],
+          [
+            2,
+            3,
+            "09:10",
+            "09:30"
+          ],
+          [
+            3,
+            2,
+            "12:00",
+            "12:10"
+          ],
+          [
+            4,
+            1,
+            "17:55",
+            "18:10"
+          ],
+          [
+            5,
+            2,
+            "20:15",
+            "20:37"
+          ],
+          [
+            6,
+            3,
+            "21:12",
+            "21:14"
+          ]
+        ]
+      },
+      {
+        "name": "stolen_jewels",
+        "columns": [
+          {
+            "name": "code",
+            "type": "TEXT",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "price",
+            "type": "INTEGER",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            "TF-01",
+            "crown",
+            32000
+          ],
+          [
+            "TF-02",
+            "belt",
+            28000
+          ],
+          [
+            "TF-03",
+            "necklace",
+            22000
+          ],
+          [
+            "TF-04",
+            "brooch",
+            14000
+          ],
+          [
+            "TF-05",
+            "bracelet",
+            12000
+          ],
+          [
+            "TF-06",
+            "earrings",
+            9000
+          ],
+          [
+            "TF-07",
+            "fibula",
+            7000
+          ],
+          [
+            "TF-08",
+            "ring",
+            6000
+          ]
+        ]
+      },
+      {
+        "name": "algiers_sales",
+        "columns": [
+          {
+            "name": "sale_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "code",
+            "type": "TEXT",
+            "key": "FK"
+          },
+          {
+            "name": "sale_date",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "signed",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "TF-03",
+            "1986-03-18",
+            "Arezki O."
+          ],
+          [
+            2,
+            "TF-05",
+            "1986-04-15",
+            "Arezki O."
+          ],
+          [
+            3,
+            "TF-01",
+            "1986-05-20",
+            "Arezki O."
+          ],
+          [
+            4,
+            "TF-04",
+            "1986-07-01",
+            "Arezki O."
+          ],
+          [
+            5,
+            "TF-02",
+            "1986-08-12",
+            "Arezki O."
+          ]
+        ]
+      },
+      {
+        "name": "days_off",
+        "columns": [
+          {
+            "name": "off_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "day",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            2,
+            "1986-03-18"
+          ],
+          [
+            2,
+            3,
+            "1986-04-15"
+          ],
+          [
+            3,
+            2,
+            "1986-04-15"
+          ],
+          [
+            4,
+            2,
+            "1986-05-20"
+          ],
+          [
+            5,
+            3,
+            "1986-06-10"
+          ],
+          [
+            6,
+            2,
+            "1986-07-01"
+          ],
+          [
+            7,
+            1,
+            "1986-07-22"
+          ],
+          [
+            8,
+            2,
+            "1986-08-12"
+          ]
+        ]
+      }
+    ],
+    "fr": [
+      {
+        "name": "shop_people",
+        "columns": [
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Mokrane S.",
+            "Le patron"
+          ],
+          [
+            2,
+            "Lyes S.",
+            "Fils du patron"
+          ],
+          [
+            3,
+            "Ourida H.",
+            "Fait les comptes"
+          ],
+          [
+            4,
+            "Belkacem B.",
+            "Répare les serrures"
+          ],
+          [
+            5,
+            "Arezki O.",
+            "Fabrique les bijoux"
+          ]
+        ]
+      },
+      {
+        "name": "safe_room",
+        "columns": [
+          {
+            "name": "entry_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "went_in",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "came_out",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            1,
+            "08:30",
+            "08:45"
+          ],
+          [
+            2,
+            3,
+            "09:10",
+            "09:30"
+          ],
+          [
+            3,
+            2,
+            "12:00",
+            "12:10"
+          ],
+          [
+            4,
+            1,
+            "17:55",
+            "18:10"
+          ],
+          [
+            5,
+            2,
+            "20:15",
+            "20:37"
+          ],
+          [
+            6,
+            3,
+            "21:12",
+            "21:14"
+          ]
+        ]
+      },
+      {
+        "name": "stolen_jewels",
+        "columns": [
+          {
+            "name": "code",
+            "type": "TEXT",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "price",
+            "type": "INTEGER",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            "TF-01",
+            "couronne",
+            32000
+          ],
+          [
+            "TF-02",
+            "ceinture",
+            28000
+          ],
+          [
+            "TF-03",
+            "collier",
+            22000
+          ],
+          [
+            "TF-04",
+            "broche",
+            14000
+          ],
+          [
+            "TF-05",
+            "bracelet",
+            12000
+          ],
+          [
+            "TF-06",
+            "boucles d'oreilles",
+            9000
+          ],
+          [
+            "TF-07",
+            "fibule",
+            7000
+          ],
+          [
+            "TF-08",
+            "bague",
+            6000
+          ]
+        ]
+      },
+      {
+        "name": "algiers_sales",
+        "columns": [
+          {
+            "name": "sale_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "code",
+            "type": "TEXT",
+            "key": "FK"
+          },
+          {
+            "name": "sale_date",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "signed",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "TF-03",
+            "1986-03-18",
+            "Arezki O."
+          ],
+          [
+            2,
+            "TF-05",
+            "1986-04-15",
+            "Arezki O."
+          ],
+          [
+            3,
+            "TF-01",
+            "1986-05-20",
+            "Arezki O."
+          ],
+          [
+            4,
+            "TF-04",
+            "1986-07-01",
+            "Arezki O."
+          ],
+          [
+            5,
+            "TF-02",
+            "1986-08-12",
+            "Arezki O."
+          ]
+        ]
+      },
+      {
+        "name": "days_off",
+        "columns": [
+          {
+            "name": "off_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "person_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "day",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            2,
+            "1986-03-18"
+          ],
+          [
+            2,
+            3,
+            "1986-04-15"
+          ],
+          [
+            3,
+            2,
+            "1986-04-15"
+          ],
+          [
+            4,
+            2,
+            "1986-05-20"
+          ],
+          [
+            5,
+            3,
+            "1986-06-10"
+          ],
+          [
+            6,
+            2,
+            "1986-07-01"
+          ],
+          [
+            7,
+            1,
+            "1986-07-22"
+          ],
+          [
+            8,
+            2,
+            "1986-08-12"
+          ]
+        ]
+      }
+    ]
+  },
+  "badges": null,
+  "rules": {
+    "query": [
+      {
+        "clueId": "lyes_safe",
+        "row": [
+          {
+            "contains": "Lyes"
+          },
+          {
+            "contains": "20:15"
+          }
+        ]
+      },
+      {
+        "clueId": "lyes_safe",
+        "row": [
+          {
+            "contains": "Lyes"
+          },
+          {
+            "contains": "20:37"
+          }
+        ]
+      },
+      {
+        "clueId": "ourida_safe",
+        "row": [
+          {
+            "contains": "Ourida"
+          },
+          {
+            "contains": "21:12"
+          }
+        ]
+      },
+      {
+        "clueId": "sold_before",
+        "row": [
+          {
+            "oneOf": [
+              "necklace",
+              "collier"
+            ]
+          },
+          {
+            "contains": "1986-03-18"
+          }
+        ]
+      },
+      {
+        "clueId": "sold_total",
+        "row": [
+          {
+            "approx": 108000
+          }
+        ]
+      },
+      {
+        "clueId": "lyes_off",
+        "row": [
+          {
+            "person": [
+              2,
+              "Lyes"
+            ]
+          },
+          {
+            "approx": 5
+          }
+        ],
+        "maxRows": 6
+      }
+    ],
+    "derived": [
+      {
+        "clueId": "lyes_lied",
+        "requires": [
+          [
+            "lyes_says"
+          ],
+          [
+            "lyes_off"
+          ]
+        ]
+      },
+      {
+        "clueId": "five_names",
+        "requires": [
+          [
+            "lyes_says"
+          ],
+          [
+            "sold_before"
+          ]
+        ]
+      },
+      {
+        "clueId": "sold_jewels",
+        "requires": [
+          [
+            "letter"
+          ],
+          [
+            "sold_before"
+          ],
+          [
+            "lyes_off"
+          ]
+        ]
+      },
+      {
+        "clueId": "ourida_lied",
+        "requires": [
+          [
+            "ourida_says"
+          ],
+          [
+            "ourida_safe"
+          ]
+        ]
+      }
+    ],
+    "conclusion": {
+      "culprit": 2,
+      "window": "w2",
+      "bonus": [
+        "five_names",
+        "window_inside",
+        "sold_total"
+      ],
+      "required": [
+        {
+          "anyOf": [
+            "lyes_safe"
+          ],
+          "missing": {
+            "en": "One proof is missing: show that the person was in the safe room in the evening.",
+            "fr": "Il manque une preuve : montre que la personne était dans la salle du coffre le soir."
+          }
+        },
+        {
+          "anyOf": [
+            "lyes_lied",
+            "five_names"
+          ],
+          "missing": {
+            "en": "One proof is missing: show that the person lied. Was he really at work every day?",
+            "fr": "Il manque une preuve : montre que la personne a menti. Était-il vraiment au travail tous les jours ?"
+          }
+        },
+        {
+          "anyOf": [
+            "sold_jewels"
+          ],
+          "missing": {
+            "en": "One proof is missing: why? Look at the sales in Algiers and read the letter.",
+            "fr": "Il manque une preuve : pourquoi ? Regarde les ventes à Alger et lis la lettre."
+          }
+        }
+      ],
+      "wrong": {
+        "3": {
+          "en": "It is not Ourida. She came at 21:12 for two minutes, found the safe already empty and was afraid. That is why she lied about Azazga.",
+          "fr": "Ce n'est pas Ourida. Elle est venue à 21 h 12 pour deux minutes, a trouvé le coffre déjà vide et a eu peur. C'est pour ça qu'elle a menti sur Azazga."
+        },
+        "4": {
+          "en": "It is not Belkacem. He is never in the safe room list.",
+          "fr": "Ce n'est pas Belkacem. Il n'est jamais dans la liste de la salle du coffre."
+        },
+        "5": {
+          "en": "It is not Arezki. He has been in hospital since 2 March and cannot walk. Someone signed his name.",
+          "fr": "Ce n'est pas Arezki. Il est à l'hôpital depuis le 2 mars et ne peut pas marcher. Quelqu'un a signé à sa place."
+        }
+      },
+      "wrongDefault": {
+        "en": "Your proofs do not show this.",
+        "fr": "Tes preuves ne montrent pas ça."
+      },
+      "wrongNudge": {
+        "en": "Who went into the safe room after the boss closed it, and who went to Algiers on the sale days?",
+        "fr": "Qui est entré dans la salle du coffre après le patron, et qui est allé à Alger les jours des ventes ?"
+      },
+      "windowWrong": {
+        "en": "The time is wrong. When was this person in the safe room?",
+        "fr": "L'heure n'est pas bonne. Quand est-ce que cette personne était dans la salle du coffre ?"
+      },
+      "headlines": {
+        "wrong": {
+          "en": "This is not the right person.",
+          "fr": "Ce n'est pas la bonne personne."
+        },
+        "insufficient": {
+          "en": "Right person! But something is missing.",
+          "fr": "Bonne personne ! Mais il manque quelque chose."
+        },
+        "solved": {
+          "en": "Well done! It was Lyes.",
+          "fr": "Bravo ! C'était Lyes."
+        }
+      },
+      "solvedFeedback": [
+        {
+          "en": "Lyes was in the safe room from 20:15 to 20:37. He said he works every day, but he was off on all five sale days in Algiers.",
+          "fr": "Lyes était dans la salle du coffre de 20 h 15 à 20 h 37. Il a dit qu'il travaille tous les jours, mais il était en congé les cinq jours des ventes à Alger."
+        },
+        {
+          "en": "He had sold five real jewels for 108,000 DA and put copies in the safe. The expert was coming on Saturday.",
+          "fr": "Il avait vendu cinq vrais bijoux pour 108 000 DA et mis des copies dans le coffre. L'expert venait samedi."
+        }
+      ]
+    }
+  }
+}

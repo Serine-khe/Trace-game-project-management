@@ -10,6 +10,7 @@ Business:  POST /api/game/cases/<id>/query       run SQL (via RabbitMQ worker)
 """
 from __future__ import annotations
 
+import os
 import socket
 
 from django.db.models import Count, Q, Sum
@@ -19,16 +20,16 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 
 from trace_common.cases import get_case
-from trace_common.rules import derive_clues, evaluate_conclusion, query_clue_ids
+from trace_common.rules import badge_access, derive_clues, evaluate_conclusion, query_clue_ids
 
 from . import rpc
-from .auth import IsTeacher, TeacherWritesOthersRead
+from .auth import IsPlayer, IsTeacher, TeacherWritesOthersRead
 from .models import Attempt, Case, Progress
 from .serializers import AttemptSerializer, CaseSerializer, ProgressSerializer, QuerySerializer, SubmissionSerializer
 
 
 def health(_request):
-    return JsonResponse({"status": "ok", "service": "game-service", "instance": socket.gethostname()})
+    return JsonResponse({"status": "ok", "service": "game-service", "instance": os.environ.get("SERVICE_ID") or socket.gethostname()})
 
 
 def _progress(user, case: Case) -> Progress:
@@ -48,6 +49,21 @@ def _merge_client_clues(progress: Progress, case_data: dict, claimed: list[str])
     return known
 
 
+def _locked(user, case: Case) -> bool:
+    """Levels open one after the other: a player can play a case once the
+    published case just before it is solved. Solved cases stay open; the first
+    one is always open. Teachers can open every case."""
+    if getattr(user, "role", "") == "teacher":
+        return False
+    before = Case.objects.filter(published=True, level__lt=case.level).order_by("-level").first()
+    if before is None:
+        return False
+    return not Progress.objects.filter(user_id=user.id, case=before, solved=True).exists()
+
+
+LOCKED = {"ok": False, "kind": "forbidden", "code": "errCaseLocked"}
+
+
 class CaseViewSet(viewsets.ModelViewSet):
     serializer_class = CaseSerializer
     permission_classes = [TeacherWritesOthersRead]
@@ -64,27 +80,33 @@ class CaseViewSet(viewsets.ModelViewSet):
             raise ValueError(f"no case package for {case.case_id}")
         return data
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], permission_classes=[IsPlayer])
     def query(self, request, case_id=None):
         """Run the player's SQL on the case database, through a query worker."""
         case = self.get_object()
+        if _locked(request.user, case):
+            return Response(LOCKED, status=status.HTTP_403_FORBIDDEN)
         s = QuerySerializer(data=request.data)
         s.is_valid(raise_exception=True)
+        progress = _progress(request.user, case)
+        # The badge comes from what the server recorded, never from the browser.
+        access = badge_access(self._case_data(case).get("badges"), progress.discovered)
         try:
-            result = rpc.run_query(case.case_id, s.validated_data["lang"], s.validated_data["sql"])
+            result = rpc.run_query(case.case_id, s.validated_data["lang"], s.validated_data["sql"], access)
         except rpc.WorkerUnavailable:
             return Response({"ok": False, "kind": "unavailable", "code": "errWorker"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        progress = _progress(request.user, case)
         progress.queries_run += 1
         if result.get("ok") and result.get("discoveries"):
             progress.discovered = sorted(set(progress.discovered) | set(result["discoveries"]))
         progress.save()
         return Response(result)
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], permission_classes=[IsPlayer])
     def derive(self, request, case_id=None):
         """POST {discovered} -> {clues}: clues that follow from the found ones."""
         case = self.get_object()
+        if _locked(request.user, case):
+            return Response(LOCKED, status=status.HTTP_403_FORBIDDEN)
         progress = _progress(request.user, case)
         claimed = list(request.data.get("discovered", []))
         known = _merge_client_clues(progress, self._case_data(case), claimed)
@@ -92,10 +114,12 @@ class CaseViewSet(viewsets.ModelViewSet):
         progress.save()
         return Response({"clues": sorted(known - set(claimed))})
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], permission_classes=[IsPlayer])
     def conclusion(self, request, case_id=None):
         """POST {submission, discovered} -> the DA's verdict."""
         case = self.get_object()
+        if _locked(request.user, case):
+            return Response(LOCKED, status=status.HTTP_403_FORBIDDEN)
         s = SubmissionSerializer(data=request.data.get("submission", {}))
         s.is_valid(raise_exception=True)
         sub = s.validated_data

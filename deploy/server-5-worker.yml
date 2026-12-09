@@ -1,0 +1,42 @@
+# SERVER 5 · query workers (run the players' SQL, away from the API and user data),
+# plus a second game-service so Traefik has two servers to balance /api/game.
+#   docker compose -f deploy/server-5-worker.yml --env-file deploy/.env up -d --build
+x-worker: &worker
+  build: { context: ../backend, dockerfile: services/query_worker/Dockerfile }
+  restart: unless-stopped
+
+services:
+  query-worker-1:
+    <<: *worker
+    environment:
+      CONSUL_URL: http://${GATEWAY_IP}:8500
+      SERVICE_NAME: query-worker
+      SERVICE_ID: query-worker-1
+      SERVICE_ADDRESS: ${WORKER_IP}
+      RABBITMQ_URL: amqp://trace:${RABBIT_PASSWORD}@${DATA_IP}:5672/%2F
+
+  query-worker-2:
+    <<: *worker
+    environment:
+      CONSUL_URL: http://${GATEWAY_IP}:8500
+      SERVICE_NAME: query-worker
+      SERVICE_ID: query-worker-2
+      SERVICE_ADDRESS: ${WORKER_IP}
+      RABBITMQ_URL: amqp://trace:${RABBIT_PASSWORD}@${DATA_IP}:5672/%2F
+
+  game-service-2:
+    build: { context: ../backend, dockerfile: services/game/Dockerfile }
+    environment:
+      CONSUL_URL: http://${GATEWAY_IP}:8500
+      SERVICE_NAME: game-service
+      SERVICE_ID: game-service-2
+      SERVICE_PORT: "8002"
+      SERVICE_ADDRESS: ${WORKER_IP}
+      TRAEFIK_RULE: PathPrefix(`/api/game`)
+      DB_HOST: ${DATA_IP}
+      DB_NAME: trace_game
+      DB_PASSWORD: ${DB_PASSWORD}
+      RABBITMQ_URL: amqp://trace:${RABBIT_PASSWORD}@${DATA_IP}:5672/%2F
+      DJANGO_SECRET_KEY: ${GAME_SECRET_KEY}
+    ports: ["8002:8002"]
+    restart: unless-stopped

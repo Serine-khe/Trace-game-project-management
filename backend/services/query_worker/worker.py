@@ -45,7 +45,8 @@ FORBIDDEN_NODES = tuple(
 # ---- case databases --------------------------------------------------------
 
 def build_database(tables: list[dict]) -> sqlite3.Connection:
-    db = sqlite3.connect(":memory:", check_same_thread=False)
+    # no statement cache: the badge authorizer must see every query when it is prepared
+    db = sqlite3.connect(":memory:", check_same_thread=False, cached_statements=0)
     for t in tables:
         cols = ", ".join(f'"{c["name"]}" {c["type"]}' + (" PRIMARY KEY" if c.get("key") == "PK" else "") for c in t["columns"])
         db.execute(f'CREATE TABLE "{t["name"]}" ({cols})')
@@ -53,7 +54,24 @@ def build_database(tables: list[dict]) -> sqlite3.Connection:
         db.executemany(f'INSERT INTO "{t["name"]}" VALUES ({marks})', t["rows"])
     db.commit()
     db.execute("PRAGMA query_only = ON")
+    db.set_authorizer(authorizer)
     return db
+
+
+# ---- badges (level 6) ----------------------------------------------------------
+# SQLite asks the authorizer before reading any table, so a locked table is
+# refused however the query names it (alias, subquery, CTE...). It is set once
+# per database and reads the running job's locks (one job at a time per worker;
+# set_authorizer(None) does not clear it before Python 3.11).
+JOB_LOCKS: dict[str, str] = {}
+JOB_DENIED: list[str] = []
+
+
+def authorizer(action, arg1, _arg2, _db, _trigger):
+    if JOB_LOCKS and action == sqlite3.SQLITE_READ and arg1 and arg1.lower() in JOB_LOCKS:
+        JOB_DENIED.append(arg1)
+        return sqlite3.SQLITE_DENY
+    return sqlite3.SQLITE_OK
 
 
 DATABASES: dict[tuple[str, str], sqlite3.Connection] = {}
@@ -131,6 +149,12 @@ def run_job(job: dict) -> dict:
     if problem:
         return problem
 
+    access = job.get("access") or None
+    JOB_LOCKS.clear()
+    JOB_DENIED.clear()
+    if access and access.get("locked"):
+        JOB_LOCKS.update({k.lower(): v for k, v in access["locked"].items()})
+
     started = time.monotonic()
     db.set_progress_handler(lambda: 1 if time.monotonic() - started > TIME_LIMIT_S else 0, 10_000)
     try:
@@ -138,9 +162,13 @@ def run_job(job: dict) -> dict:
         columns = [d[0] for d in cur.description or []]
         rows = [list(r) for r in cur.fetchmany(ROW_LIMIT + 1)]
     except sqlite3.Error as e:
+        if JOB_DENIED:
+            table = JOB_DENIED[0]
+            return fail("forbidden", "errAccess", "errAccessHint", badge=access["badge"], x=table, need=access["locked"].get(table, "?"))
         return friendly(str(e), [t["name"] for t in case["tables"]["en"]])
     finally:
         db.set_progress_handler(None, 0)
+        JOB_LOCKS.clear()
     truncated = len(rows) > ROW_LIMIT
     rows = rows[:ROW_LIMIT]
     elapsed_ms = (time.monotonic() - started) * 1000

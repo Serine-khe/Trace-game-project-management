@@ -114,6 +114,7 @@ type Action =
   | { type: "SET_VIEW"; view: "desk" | "computer" }
   | { type: "SET_OVERLAY"; overlay: Overlay }
   | { type: "INTRO_SEEN" }
+  | { type: "SHOW_INTRO" }
   | { type: "DISCOVER"; ids: string[]; source: string }
   | { type: "READ"; id: string }
   | { type: "SET_BOARD"; personId: number; slot: ClueCategory; clueId: string | null }
@@ -146,6 +147,8 @@ function reducer(state: GameState, a: Action): GameState {
       return { ...state, overlay: a.overlay };
     case "INTRO_SEEN":
       return { ...state, introSeen: true };
+    case "SHOW_INTRO":
+      return { ...state, introSeen: false, overlay: null };
     case "DISCOVER": {
       const discovered = { ...state.discovered };
       let changed = false;

@@ -12,6 +12,7 @@ import { CRTMonitor } from "./computer/CRTMonitor";
 import { EvidenceNotebook } from "./notebook/EvidenceNotebook";
 import { CaseConclusion } from "./notebook/CaseConclusion";
 import { LangSwitch } from "./ui/LangSwitch";
+import { CaseGate, CaseList } from "./CaseList";
 import { Toasts } from "./ui/Toasts";
 
 function Overlays() {
@@ -53,6 +54,7 @@ function Intro() {
           {t("start")}
         </button>
         <LangSwitch className="intro__lang" />
+        <CaseList />
       </div>
     </div>
   );
@@ -102,6 +104,7 @@ function Shell() {
       <Overlays />
       {state.view === "desk" && state.introSeen && <DeskTabs />}
       <Toasts />
+      <CaseGate />
       {!state.introSeen && <Intro />}
     </>
   );

@@ -2192,3 +2192,24 @@ button {
 /* Printed text on desk objects gets its own small layer. Without it, Chrome can
    leave the text blank inside the shadowed, rotated objects until a hover. */
 .desk-folder__label, .desk-folder__tab, .desk-notebook__title, .desk-glass, .desk-paper__text { transform: translateZ(0); }
+
+/* level 6 badges */
+.term__badge { padding: 4px 10px; font-size: 11px; letter-spacing: 0.08em; color: #f2b45a; border-bottom: 1px solid rgba(242, 180, 90, 0.2); }
+.term__lock { margin-left: auto; margin-right: 6px; font-size: 10px; opacity: 0.75; white-space: nowrap; }
+
+/* a caller with no portrait (level 6: Nadir B.): the bubble sits in the middle, no tail */
+.call-bubble.call-bubble--solo { --man-h: 82vh; right: auto; left: calc(50% - min(260px, 46vw)); top: 18vh; width: min(520px, 92vw); transform-origin: 50% 0; animation-delay: 0.15s; }
+.call-bubble.call-bubble--solo::before, .call-bubble.call-bubble--solo::after { display: none; }
+
+/* case list on the first screen */
+.case-list { margin-top: 28px; width: min(440px, 88vw); animation: fade-in 1.5s ease 2.8s both; font-family: var(--font-typewriter), monospace; color: #ecdcb6; }
+.case-list__title { font-size: 11px; letter-spacing: 0.3em; opacity: 0.6; text-transform: uppercase; margin-bottom: 6px; }
+.case-list ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(236, 220, 182, 0.2); }
+.case-list__item { display: flex; gap: 12px; align-items: baseline; width: 100%; padding: 6px 4px; font: inherit; font-size: 13px; color: inherit; text-align: left; background: transparent; border: 0; border-bottom: 1px solid rgba(236, 220, 182, 0.12); cursor: pointer; opacity: 0.75; transition: opacity 0.2s, background 0.2s; }
+.case-list__item:hover, .case-list__item:focus-visible { opacity: 1; background: rgba(236, 220, 182, 0.07); }
+.case-list__item.is-here { opacity: 1; cursor: default; color: #f2b45a; }
+.case-list__no { opacity: 0.6; font-size: 11px; }
+.case-list__name { flex: 1; }
+.case-list__done { color: #c9a24a; font-size: 12px; white-space: nowrap; }
+.case-list__item.is-locked { opacity: 0.35; cursor: not-allowed; }
+.case-list__item.is-locked:hover { background: transparent; }

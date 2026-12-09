@@ -1,0 +1,1127 @@
+{
+  "id": "level-6",
+  "number": "86-06",
+  "title": {
+    "en": "The Rhumel File",
+    "fr": "Le dossier du Rhumel"
+  },
+  "persons": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "clues": [
+    "file_read",
+    "bouzid_says",
+    "rachid_says",
+    "yasmina_says",
+    "kaci_letter",
+    "bouzid_away",
+    "rachid_granted",
+    "read_from_t4",
+    "rachid_guarantor",
+    "benali_read",
+    "not_bouzid",
+    "rachid_there",
+    "rachid_lied",
+    "rachid_reason",
+    "rachid_slip"
+  ],
+  "tables": {
+    "en": [
+      {
+        "name": "employees",
+        "columns": [
+          {
+            "name": "emp_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "user_name",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Bouzid T.",
+            "Counter clerk",
+            "BOUZID"
+          ],
+          [
+            2,
+            "Rachid K.",
+            "Deputy manager",
+            "RACHID"
+          ],
+          [
+            3,
+            "Yasmina A.",
+            "Computer room chief",
+            "YASMINA"
+          ],
+          [
+            4,
+            "Hocine L.",
+            "Night guard",
+            null
+          ],
+          [
+            5,
+            "Naïma B.",
+            "Manager's secretary",
+            "NAIMA"
+          ]
+        ]
+      },
+      {
+        "name": "leave_requests",
+        "columns": [
+          {
+            "name": "leave_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "emp_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "first_day",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "last_day",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "place",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            4,
+            "1986-11-10",
+            "1986-11-14",
+            "Batna"
+          ],
+          [
+            2,
+            5,
+            "1986-12-01",
+            "1986-12-03",
+            "Constantine"
+          ],
+          [
+            3,
+            1,
+            "1986-12-20",
+            "1986-12-27",
+            "Biskra"
+          ],
+          [
+            4,
+            3,
+            "1987-01-05",
+            "1987-01-09",
+            "Annaba"
+          ]
+        ]
+      },
+      {
+        "name": "terminals",
+        "columns": [
+          {
+            "name": "terminal",
+            "type": "TEXT",
+            "key": "PK"
+          },
+          {
+            "name": "room",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            "T1",
+            "COUNTER"
+          ],
+          [
+            "T2",
+            "COUNTER"
+          ],
+          [
+            "T3",
+            "COMPUTER ROOM"
+          ],
+          [
+            "T4",
+            "DEPUTY MANAGER OFFICE"
+          ],
+          [
+            "T5",
+            "MANAGER OFFICE"
+          ]
+        ]
+      },
+      {
+        "name": "access_log",
+        "columns": [
+          {
+            "name": "log_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "user_name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "terminal",
+            "type": "TEXT",
+            "key": "FK"
+          },
+          {
+            "name": "action",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "file_id",
+            "type": "INTEGER",
+            "key": null
+          },
+          {
+            "name": "at",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "NAIMA",
+            "T5",
+            "LOGIN",
+            null,
+            "1986-12-23 08:30"
+          ],
+          [
+            2,
+            "YASMINA",
+            "T3",
+            "LOGIN",
+            null,
+            "1986-12-23 08:40"
+          ],
+          [
+            3,
+            "RACHID",
+            "T4",
+            "LOGIN",
+            null,
+            "1986-12-23 09:00"
+          ],
+          [
+            4,
+            "RACHID",
+            "T4",
+            "READ",
+            3,
+            "1986-12-23 11:20"
+          ],
+          [
+            5,
+            "NAIMA",
+            "T5",
+            "LOGOUT",
+            null,
+            "1986-12-23 17:00"
+          ],
+          [
+            6,
+            "YASMINA",
+            "T3",
+            "LOGOUT",
+            null,
+            "1986-12-23 19:30"
+          ],
+          [
+            7,
+            "RACHID",
+            "T4",
+            "LOGOUT",
+            null,
+            "1986-12-23 20:00"
+          ],
+          [
+            8,
+            "BOUZID",
+            "T4",
+            "LOGIN",
+            null,
+            "1986-12-23 23:05"
+          ],
+          [
+            9,
+            "BOUZID",
+            "T4",
+            "READ",
+            1,
+            "1986-12-23 23:10"
+          ],
+          [
+            10,
+            "BOUZID",
+            "T4",
+            "LOGOUT",
+            null,
+            "1986-12-23 23:20"
+          ]
+        ]
+      },
+      {
+        "name": "permissions",
+        "columns": [
+          {
+            "name": "perm_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "user_name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "can_read",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "granted_by",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "granted_at",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "revoked_at",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "BOUZID",
+            "accounts",
+            "YASMINA",
+            "1985-03-01 09:00",
+            null
+          ],
+          [
+            2,
+            "RACHID",
+            "loan_files",
+            "YASMINA",
+            "1984-06-10 10:00",
+            null
+          ],
+          [
+            3,
+            "NAIMA",
+            "letters",
+            "YASMINA",
+            "1985-09-15 09:00",
+            null
+          ],
+          [
+            4,
+            "YASMINA",
+            "everything",
+            "MANAGER",
+            "1983-01-02 08:00",
+            null
+          ],
+          [
+            5,
+            "BOUZID",
+            "loan_files",
+            "RACHID",
+            "1986-12-23 22:58",
+            "1986-12-23 23:40"
+          ]
+        ]
+      },
+      {
+        "name": "loan_files",
+        "columns": [
+          {
+            "name": "file_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "client",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "amount",
+            "type": "INTEGER",
+            "key": null
+          },
+          {
+            "name": "status",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "guarantor",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Hadj Benali, building company",
+            9500000,
+            "SECRET",
+            "none"
+          ],
+          [
+            2,
+            "Bouchama bakery",
+            120000,
+            "OPEN",
+            "none"
+          ],
+          [
+            3,
+            "Kaci Transport",
+            4200000,
+            "WAITING",
+            "Rachid K."
+          ],
+          [
+            4,
+            "Ferhat textile",
+            800000,
+            "OPEN",
+            "none"
+          ]
+        ]
+      }
+    ],
+    "fr": [
+      {
+        "name": "employees",
+        "columns": [
+          {
+            "name": "emp_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "user_name",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Bouzid T.",
+            "Guichetier",
+            "BOUZID"
+          ],
+          [
+            2,
+            "Rachid K.",
+            "Directeur adjoint",
+            "RACHID"
+          ],
+          [
+            3,
+            "Yasmina A.",
+            "Cheffe de la salle informatique",
+            "YASMINA"
+          ],
+          [
+            4,
+            "Hocine L.",
+            "Gardien de nuit",
+            null
+          ],
+          [
+            5,
+            "Naïma B.",
+            "Secrétaire du directeur",
+            "NAIMA"
+          ]
+        ]
+      },
+      {
+        "name": "leave_requests",
+        "columns": [
+          {
+            "name": "leave_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "emp_id",
+            "type": "INTEGER",
+            "key": "FK"
+          },
+          {
+            "name": "first_day",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "last_day",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "place",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            4,
+            "1986-11-10",
+            "1986-11-14",
+            "Batna"
+          ],
+          [
+            2,
+            5,
+            "1986-12-01",
+            "1986-12-03",
+            "Constantine"
+          ],
+          [
+            3,
+            1,
+            "1986-12-20",
+            "1986-12-27",
+            "Biskra"
+          ],
+          [
+            4,
+            3,
+            "1987-01-05",
+            "1987-01-09",
+            "Annaba"
+          ]
+        ]
+      },
+      {
+        "name": "terminals",
+        "columns": [
+          {
+            "name": "terminal",
+            "type": "TEXT",
+            "key": "PK"
+          },
+          {
+            "name": "room",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            "T1",
+            "COUNTER"
+          ],
+          [
+            "T2",
+            "COUNTER"
+          ],
+          [
+            "T3",
+            "COMPUTER ROOM"
+          ],
+          [
+            "T4",
+            "DEPUTY MANAGER OFFICE"
+          ],
+          [
+            "T5",
+            "MANAGER OFFICE"
+          ]
+        ]
+      },
+      {
+        "name": "access_log",
+        "columns": [
+          {
+            "name": "log_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "user_name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "terminal",
+            "type": "TEXT",
+            "key": "FK"
+          },
+          {
+            "name": "action",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "file_id",
+            "type": "INTEGER",
+            "key": null
+          },
+          {
+            "name": "at",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "NAIMA",
+            "T5",
+            "LOGIN",
+            null,
+            "1986-12-23 08:30"
+          ],
+          [
+            2,
+            "YASMINA",
+            "T3",
+            "LOGIN",
+            null,
+            "1986-12-23 08:40"
+          ],
+          [
+            3,
+            "RACHID",
+            "T4",
+            "LOGIN",
+            null,
+            "1986-12-23 09:00"
+          ],
+          [
+            4,
+            "RACHID",
+            "T4",
+            "READ",
+            3,
+            "1986-12-23 11:20"
+          ],
+          [
+            5,
+            "NAIMA",
+            "T5",
+            "LOGOUT",
+            null,
+            "1986-12-23 17:00"
+          ],
+          [
+            6,
+            "YASMINA",
+            "T3",
+            "LOGOUT",
+            null,
+            "1986-12-23 19:30"
+          ],
+          [
+            7,
+            "RACHID",
+            "T4",
+            "LOGOUT",
+            null,
+            "1986-12-23 20:00"
+          ],
+          [
+            8,
+            "BOUZID",
+            "T4",
+            "LOGIN",
+            null,
+            "1986-12-23 23:05"
+          ],
+          [
+            9,
+            "BOUZID",
+            "T4",
+            "READ",
+            1,
+            "1986-12-23 23:10"
+          ],
+          [
+            10,
+            "BOUZID",
+            "T4",
+            "LOGOUT",
+            null,
+            "1986-12-23 23:20"
+          ]
+        ]
+      },
+      {
+        "name": "permissions",
+        "columns": [
+          {
+            "name": "perm_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "user_name",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "can_read",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "granted_by",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "granted_at",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "revoked_at",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "BOUZID",
+            "accounts",
+            "YASMINA",
+            "1985-03-01 09:00",
+            null
+          ],
+          [
+            2,
+            "RACHID",
+            "loan_files",
+            "YASMINA",
+            "1984-06-10 10:00",
+            null
+          ],
+          [
+            3,
+            "NAIMA",
+            "letters",
+            "YASMINA",
+            "1985-09-15 09:00",
+            null
+          ],
+          [
+            4,
+            "YASMINA",
+            "everything",
+            "MANAGER",
+            "1983-01-02 08:00",
+            null
+          ],
+          [
+            5,
+            "BOUZID",
+            "loan_files",
+            "RACHID",
+            "1986-12-23 22:58",
+            "1986-12-23 23:40"
+          ]
+        ]
+      },
+      {
+        "name": "loan_files",
+        "columns": [
+          {
+            "name": "file_id",
+            "type": "INTEGER",
+            "key": "PK"
+          },
+          {
+            "name": "client",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "amount",
+            "type": "INTEGER",
+            "key": null
+          },
+          {
+            "name": "status",
+            "type": "TEXT",
+            "key": null
+          },
+          {
+            "name": "guarantor",
+            "type": "TEXT",
+            "key": null
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Hadj Benali, building company",
+            9500000,
+            "SECRET",
+            "none"
+          ],
+          [
+            2,
+            "Bouchama bakery",
+            120000,
+            "OPEN",
+            "none"
+          ],
+          [
+            3,
+            "Kaci Transport",
+            4200000,
+            "WAITING",
+            "Rachid K."
+          ],
+          [
+            4,
+            "Ferhat textile",
+            800000,
+            "OPEN",
+            "none"
+          ]
+        ]
+      }
+    ]
+  },
+  "badges": [
+    {
+      "id": "TRAINEE",
+      "tables": [
+        "employees",
+        "leave_requests",
+        "terminals"
+      ]
+    },
+    {
+      "id": "INSPECTOR",
+      "tables": [
+        "employees",
+        "leave_requests",
+        "terminals",
+        "access_log",
+        "permissions"
+      ],
+      "unlockedBy": [
+        "bouzid_away"
+      ]
+    },
+    {
+      "id": "DIRECTOR",
+      "tables": [
+        "employees",
+        "leave_requests",
+        "terminals",
+        "access_log",
+        "permissions",
+        "loan_files"
+      ],
+      "unlockedBy": [
+        "rachid_granted"
+      ]
+    }
+  ],
+  "rules": {
+    "query": [
+      {
+        "clueId": "bouzid_away",
+        "row": [
+          {
+            "equals": "Biskra"
+          }
+        ],
+        "maxRows": 4,
+        "needs": {
+          "pred": {
+            "equals": "Bouzid T."
+          },
+          "sql": "emp_id\\s*=\\s*1\\b",
+          "hint": {
+            "en": "Whose leave is this? JOIN employees to see the name.",
+            "fr": "C'est le congé de qui ? Fais un JOIN avec employees pour voir le nom."
+          }
+        }
+      },
+      {
+        "clueId": "rachid_granted",
+        "row": [
+          {
+            "equals": "RACHID"
+          },
+          {
+            "contains": "1986-12-23 22:58"
+          }
+        ],
+        "maxRows": 5
+      },
+      {
+        "clueId": "read_from_t4",
+        "row": [
+          {
+            "contains": "1986-12-23 23:10"
+          }
+        ],
+        "maxRows": 10,
+        "needs": {
+          "pred": {
+            "equals": "DEPUTY MANAGER OFFICE"
+          },
+          "hint": {
+            "en": "From which room? JOIN terminals to see the room of each terminal.",
+            "fr": "Depuis quelle pièce ? Fais un JOIN avec terminals pour voir la pièce de chaque terminal."
+          }
+        }
+      },
+      {
+        "clueId": "rachid_guarantor",
+        "row": [
+          {
+            "equals": "Kaci Transport"
+          }
+        ],
+        "maxRows": 4,
+        "needs": {
+          "pred": {
+            "equals": "Rachid K."
+          },
+          "sql": "guarantor\\s*(=|LIKE)\\s*'[^']*Rachid",
+          "hint": {
+            "en": "Who is the guarantor of this loan? Add the column guarantor.",
+            "fr": "Qui est le garant de ce prêt ? Ajoute la colonne guarantor."
+          }
+        }
+      },
+      {
+        "clueId": "benali_read",
+        "row": [
+          {
+            "contains": "Hadj Benali"
+          }
+        ],
+        "maxRows": 2,
+        "needs": {
+          "pred": {
+            "contains": "23:10"
+          },
+          "sql": "access_log|file_id\\s*(=|IN)\\s*\\(?\\s*1\\b",
+          "hint": {
+            "en": "Which file was read at 23:10? Take its file_id from access_log.",
+            "fr": "Quel dossier a été lu à 23 h 10 ? Prends son file_id dans access_log."
+          }
+        }
+      }
+    ],
+    "derived": [
+      {
+        "clueId": "not_bouzid",
+        "requires": [
+          [
+            "bouzid_away"
+          ],
+          [
+            "read_from_t4"
+          ]
+        ]
+      },
+      {
+        "clueId": "rachid_there",
+        "requires": [
+          [
+            "rachid_granted"
+          ],
+          [
+            "read_from_t4"
+          ]
+        ]
+      },
+      {
+        "clueId": "rachid_lied",
+        "requires": [
+          [
+            "rachid_says"
+          ],
+          [
+            "rachid_there"
+          ]
+        ]
+      },
+      {
+        "clueId": "rachid_reason",
+        "requires": [
+          [
+            "rachid_guarantor"
+          ],
+          [
+            "kaci_letter"
+          ]
+        ]
+      },
+      {
+        "clueId": "rachid_slip",
+        "requires": [
+          [
+            "rachid_says"
+          ],
+          [
+            "benali_read"
+          ]
+        ]
+      }
+    ],
+    "conclusion": {
+      "culprit": 2,
+      "window": "w2",
+      "bonus": [
+        "not_bouzid",
+        "rachid_slip",
+        "benali_read"
+      ],
+      "required": [
+        {
+          "anyOf": [
+            "rachid_there"
+          ],
+          "missing": {
+            "en": "One proof is missing: show who opened the door for Bouzid's account, and from which room the file was read.",
+            "fr": "Il manque une preuve : montre qui a ouvert la porte au compte de Bouzid, et depuis quelle pièce le dossier a été lu."
+          }
+        },
+        {
+          "anyOf": [
+            "rachid_lied"
+          ],
+          "missing": {
+            "en": "One proof is missing: show that the person lied about the evening. Read their words again.",
+            "fr": "Il manque une preuve : montre que la personne a menti sur la soirée. Relis ce qu'elle a dit."
+          }
+        },
+        {
+          "anyOf": [
+            "rachid_reason"
+          ],
+          "missing": {
+            "en": "One proof is missing: why? Read the letter on the desk, and look at the loan files.",
+            "fr": "Il manque une preuve : pourquoi ? Lis la lettre sur le bureau, et regarde les dossiers de prêt."
+          }
+        }
+      ],
+      "wrong": {
+        "1": {
+          "en": "It is not Bouzid. He was on leave in Biskra from 20 to 27 December. Someone else used his account.",
+          "fr": "Ce n'est pas Bouzid. Il était en congé à Biskra du 20 au 27 décembre. Quelqu'un d'autre a utilisé son compte."
+        },
+        "3": {
+          "en": "It is not Yasmina. She left at 19:30, and the new right was given by RACHID, not by her.",
+          "fr": "Ce n'est pas Yasmina. Elle est partie à 19 h 30, et le nouveau droit a été donné par RACHID, pas par elle."
+        },
+        "4": {
+          "en": "It is not Hocine. He has no user name: he cannot use the bank's computer.",
+          "fr": "Ce n'est pas Hocine. Il n'a pas de nom d'utilisateur : il ne peut pas utiliser l'ordinateur de la banque."
+        }
+      },
+      "wrongDefault": {
+        "en": "Your proofs do not show this.",
+        "fr": "Tes preuves ne montrent pas ça."
+      },
+      "wrongNudge": {
+        "en": "Look at who gave the new right, and from which room the file was read.",
+        "fr": "Regarde qui a donné le nouveau droit, et depuis quelle pièce le dossier a été lu."
+      },
+      "windowWrong": {
+        "en": "The time is wrong. Bouzid's account could read the loan files only between granted_at and revoked_at.",
+        "fr": "L'heure n'est pas bonne. Le compte de Bouzid pouvait lire les dossiers seulement entre granted_at et revoked_at."
+      },
+      "headlines": {
+        "wrong": {
+          "en": "This is not the right person.",
+          "fr": "Ce n'est pas la bonne personne."
+        },
+        "insufficient": {
+          "en": "Right person! But something is missing.",
+          "fr": "Bonne personne ! Mais il manque quelque chose."
+        },
+        "solved": {
+          "en": "It was Rachid. The Rhumel file is closed.",
+          "fr": "C'était Rachid. Le dossier du Rhumel est fermé."
+        }
+      },
+      "solvedFeedback": [
+        {
+          "en": "At 22:58, RACHID gave Bouzid's account the right to read loan files. At 23:10, the Benali file was read from T4, his own office. At 23:40, he took the right back.",
+          "fr": "À 22 h 58, RACHID a donné au compte de Bouzid le droit de lire les dossiers. À 23 h 10, le dossier Benali a été lu depuis T4, son propre bureau. À 23 h 40, il a repris le droit."
+        },
+        {
+          "en": "He said he went home at 20:00. He is the guarantor of Kaci Transport, and the next week Kaci knew Benali's numbers.",
+          "fr": "Il a dit qu'il était rentré à 20 h. Il est le garant de Kaci Transport, et la semaine suivante Kaci connaissait les chiffres de Benali."
+        }
+      ]
+    }
+  }
+}

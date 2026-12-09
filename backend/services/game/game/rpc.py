@@ -17,7 +17,7 @@ class WorkerUnavailable(Exception):
     pass
 
 
-def run_query(case_id: str, lang: str, sql: str) -> dict:
+def run_query(case_id: str, lang: str, sql: str, access: dict | None = None) -> dict:
     try:
         conn = pika.BlockingConnection(pika.URLParameters(settings.RABBITMQ_URL))
     except pika.exceptions.AMQPError as e:
@@ -44,7 +44,7 @@ def run_query(case_id: str, lang: str, sql: str) -> dict:
                 # a job nobody picks up in time is dropped, not run late
                 expiration=str(int(settings.QUERY_TIMEOUT_S * 1000)),
             ),
-            body=json.dumps({"caseId": case_id, "lang": lang, "sql": sql}),
+            body=json.dumps({"caseId": case_id, "lang": lang, "sql": sql, "access": access}),
         )
         deadline = time.monotonic() + settings.QUERY_TIMEOUT_S
         while "body" not in answer and time.monotonic() < deadline:

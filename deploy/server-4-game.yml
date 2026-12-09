@@ -1,0 +1,19 @@
+# SERVER 4 · game-service: cases, progress, answers, leaderboard. Sends SQL jobs to RabbitMQ.
+#   docker compose -f deploy/server-4-game.yml --env-file deploy/.env up -d --build
+services:
+  game-service:
+    build: { context: ../backend, dockerfile: services/game/Dockerfile }
+    environment:
+      CONSUL_URL: http://${GATEWAY_IP}:8500
+      SERVICE_NAME: game-service
+      SERVICE_ID: game-service-1
+      SERVICE_PORT: "8002"
+      SERVICE_ADDRESS: ${GAME_IP}
+      TRAEFIK_RULE: PathPrefix(`/api/game`)
+      DB_HOST: ${DATA_IP}
+      DB_NAME: trace_game
+      DB_PASSWORD: ${DB_PASSWORD}
+      RABBITMQ_URL: amqp://trace:${RABBIT_PASSWORD}@${DATA_IP}:5672/%2F
+      DJANGO_SECRET_KEY: ${GAME_SECRET_KEY}
+    ports: ["8002:8002"]
+    restart: unless-stopped

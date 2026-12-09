@@ -31,6 +31,7 @@ for (const id of CASE_IDS) {
         })),
       ]),
     ),
+    badges: en.badges ?? null,
     rules,
   };
   writeFileSync(join(out, `${id}.json`), JSON.stringify(data, null, 2) + "\n");

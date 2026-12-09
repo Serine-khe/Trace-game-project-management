@@ -5,7 +5,7 @@ import { useGame } from "@/game/GameContext";
 import { Overlay } from "@/components/ui/Overlay";
 import { sfx, type SoundHandle } from "@/lib/sfx";
 
-// A phone call to Ammi Slimane. The phone rings, he slides in, and his words
+// A phone call to Ammi Slimane (or the case's own caller, see CaseDefinition.caller). The phone rings, he slides in, and his words
 // appear in a speech bubble while his voice mumbles down the line. Hints come
 // one at a time, as before; the last hint of each proof is a full query.
 
@@ -26,7 +26,9 @@ interface Line {
 export function PhoneDialog() {
   const { caseDef, state, dispatch, closeOverlay, t } = useGame();
   const [phase, setPhase] = useState<"ringing" | "call">("ringing");
-  const [line, setLine] = useState<Line>({ text: t("phoneHello"), delay: FIRST_LINE_DELAY_MS });
+  const caller = caseDef.caller;
+  const image = caller ? caller.image : "/art/slimane.webp";
+  const [line, setLine] = useState<Line>({ text: caller?.hello ?? t("phoneHello"), delay: image ? FIRST_LINE_DELAY_MS : 300 });
   const [typed, setTyped] = useState(0);
   const ring = useRef<SoundHandle | null>(null);
   const voice = useRef<SoundHandle | null>(null);
@@ -59,7 +61,7 @@ export function PhoneDialog() {
     let interval: number | undefined;
     const start = window.setTimeout(() => {
       voice.current?.stop(100);
-      voice.current = sfx.babble();
+      voice.current = sfx.babble(caller?.voiceRate ?? 1);
       interval = window.setInterval(() => {
         setTyped((n) => {
           if (n >= line.text.length) {
@@ -74,6 +76,7 @@ export function PhoneDialog() {
       window.clearTimeout(start);
       window.clearInterval(interval);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, line]);
 
   const done = typed >= line.text.length;
@@ -110,19 +113,21 @@ export function PhoneDialog() {
           <span className="call-ring__icon" aria-hidden>
             ☎
           </span>
-          <span className="call-ring__text">{t("phoneCalling")}</span>
+          <span className="call-ring__text">{caller?.calling ?? t("phoneCalling")}</span>
           <span className="call-ring__skip">{t("phoneSkip")}</span>
         </button>
       ) : (
         <>
-          <div className="call-man" aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/art/slimane.webp" alt="" draggable={false} className={talking ? "is-talking" : undefined} />
-          </div>
+          {image && (
+            <div className="call-man" aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image} alt="" draggable={false} className={talking ? "is-talking" : undefined} />
+            </div>
+          )}
 
-          <section className="call-bubble" aria-live="polite" onClick={skip}>
+          <section className={`call-bubble ${image ? "" : "call-bubble--solo"}`} aria-live="polite" onClick={skip}>
             <div className="call-bubble__body">
-            <div className="call-bubble__name">AMMI SLIMANE</div>
+            <div className="call-bubble__name">{(caller?.name ?? "Ammi Slimane").toUpperCase()}</div>
             {line.kicker && <div className="call-bubble__kicker">{line.kicker}</div>}
             <p className="call-bubble__text">
               <span>{line.text.slice(0, typed)}</span>

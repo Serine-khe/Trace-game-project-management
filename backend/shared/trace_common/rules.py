@@ -141,3 +141,31 @@ def evaluate_conclusion(rules: dict, submission: dict, discovered: set[str]) -> 
 def query_clue_ids(rules: dict) -> set[str]:
     """Clues that only a query can reveal (players cannot just claim them)."""
     return {r["clueId"] for r in rules["query"]}
+
+
+# ---- badges (level 6) -------------------------------------------------------
+# Same logic as src/game/badges.ts.
+
+def badge_index(badges: list[dict] | None, discovered) -> int:
+    if not badges:
+        return -1
+    have = set(discovered)
+    best = 0
+    for n, b in enumerate(badges):
+        if not b.get("unlockedBy") or any(c in have for c in b["unlockedBy"]):
+            best = max(best, n)
+    return best
+
+
+def badge_access(badges: list[dict] | None, discovered) -> dict | None:
+    """{"badge": held badge, "locked": {table: badge that opens it}} or None."""
+    i = badge_index(badges, discovered)
+    if i < 0:
+        return None
+    open_ = set(badges[i]["tables"])
+    locked: dict[str, str] = {}
+    for b in badges:
+        for t in b["tables"]:
+            if t not in open_ and t not in locked:
+                locked[t] = b["id"]
+    return {"badge": badges[i]["id"], "locked": locked}

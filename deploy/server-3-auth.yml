@@ -1,0 +1,24 @@
+# SERVER 3 · auth-service: accounts, roles, RS256 tokens. Keeps the private key.
+#   docker compose -f deploy/server-3-auth.yml --env-file deploy/.env up -d --build
+services:
+  auth-service:
+    build: { context: ../backend, dockerfile: services/auth/Dockerfile }
+    environment:
+      CONSUL_URL: http://${GATEWAY_IP}:8500
+      SERVICE_NAME: auth-service
+      SERVICE_ID: auth-service-1
+      SERVICE_PORT: "8001"
+      SERVICE_ADDRESS: ${AUTH_IP}
+      TRAEFIK_RULE: PathPrefix(`/api/auth`)
+      DB_HOST: ${DATA_IP}
+      DB_NAME: trace_auth
+      DB_PASSWORD: ${DB_PASSWORD}
+      DJANGO_SECRET_KEY: ${AUTH_SECRET_KEY}
+      TEACHER_USERNAME: ${TEACHER_USERNAME}
+      TEACHER_PASSWORD: ${TEACHER_PASSWORD}
+    volumes: ["jwtkeys:/keys"]
+    ports: ["8001:8001"]
+    restart: unless-stopped
+
+volumes:
+  jwtkeys:

@@ -83,9 +83,11 @@ interface LongSoundOptions {
   randomStart?: boolean;
   /** Squeeze the sound into a phone line: no deep bass, no bright highs. */
   phoneLine?: boolean;
+  /** Playback speed; below 1 also lowers the voice. */
+  rate?: number;
 }
 
-function longSound(url: string, { gain = 0.4, loop = false, randomStart = false, phoneLine = false }: LongSoundOptions = {}): SoundHandle {
+function longSound(url: string, { gain = 0.4, loop = false, randomStart = false, phoneLine = false, rate = 1 }: LongSoundOptions = {}): SoundHandle {
   const a = ac();
   let stopped = false;
   let src: AudioBufferSourceNode | null = null;
@@ -97,6 +99,7 @@ function longSound(url: string, { gain = 0.4, loop = false, randomStart = false,
         src = a.createBufferSource();
         src.buffer = buffer;
         src.loop = loop;
+        src.playbackRate.value = rate;
         out = a.createGain();
         const t = a.currentTime;
         out.gain.setValueAtTime(0, t);
@@ -279,8 +282,8 @@ export const sfx = {
     return longSound("/sfx/phone-ring.mp3", { gain: 0.45 });
   },
   /** Ammi Slimane's voice down the phone line: gibberish, looped while his words appear. */
-  babble(): SoundHandle {
-    return longSound("/sfx/slimane-babble.mp3", { gain: 0.55, loop: true, randomStart: true, phoneLine: true });
+  babble(rate = 1): SoundHandle {
+    return longSound("/sfx/slimane-babble.mp3", { gain: 0.55, loop: true, randomStart: true, phoneLine: true, rate });
   },
   /** A cat's meow: its recording (La Sonothèque), or a synthesized meow in its own voice if the file is missing. */
   meow(file = "/sfx/minu-meow.wav", voice?: { pitch: number; length: number }) {

@@ -16,9 +16,13 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: trace
       RABBITMQ_DEFAULT_PASS: trace
+      # a fixed cookie avoids a permission error on the generated one
+      RABBITMQ_ERLANG_COOKIE: trace-rabbitmq-cookie
+    volumes: ["rabbitdata:/var/lib/rabbitmq"]
     ports: ["5672:5672", "15672:15672"]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
@@ -57,6 +61,7 @@ services:
     environment:
       <<: *consul-env
       SERVICE_NAME: auth-service
+      SERVICE_ID: auth-service-1
       SERVICE_PORT: "8001"
       TRAEFIK_RULE: PathPrefix(`/api/auth`)
       DB_HOST: postgres
@@ -122,6 +127,7 @@ services:
     environment:
       <<: *consul-env
       SERVICE_NAME: frontend
+      SERVICE_ID: frontend-1
       SERVICE_PORT: "3000"
       TRAEFIK_RULE: PathPrefix(`/`)
     depends_on: [consul]
@@ -129,3 +135,4 @@ services:
 volumes:
   pgdata:
   jwtkeys:
+  rabbitdata:

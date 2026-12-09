@@ -370,6 +370,9 @@ export function DetectiveDesk() {
           {t("clues")} · {clueCount}
           {state.solved ? ` · ${t("closed")}` : ""}
         </span>
+        <button type="button" className="hud-btn" onClick={() => dispatch({ type: "SHOW_INTRO" })}>
+          {t("cases")}
+        </button>
         <LangSwitch className="hud-btn" />
         <button type="button" className="hud-btn" onClick={() => dispatch({ type: "TOGGLE_MUTE" })} aria-pressed={!state.muted}>
           {state.muted ? t("soundOff") : t("soundOn")}

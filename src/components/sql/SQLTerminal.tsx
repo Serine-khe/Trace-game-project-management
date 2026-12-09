@@ -7,6 +7,7 @@ import { api, type QueryResponse } from "@/lib/api";
 import { sfx } from "@/lib/sfx";
 import type { TableSchema } from "@/game/types";
 import { useMission } from "@/components/ui/Mission";
+import { badgeIndex, lockedTables } from "@/game/badges";
 import { SqlEditor, type SqlEditorHandle } from "./SqlEditor";
 import { QueryResults } from "./QueryResults";
 
@@ -98,7 +99,7 @@ export function SQLTerminal() {
     runningRef.current = true;
     setRunning(true);
     sfx.key();
-    const response = await api.runQuery(caseDef.id, sql, lang);
+    const response = await api.runQuery(caseDef.id, sql, lang, Object.keys(state.discovered));
     let newClues: string[] = [];
     if (response.ok) {
       newClues = await discover(response.discoveries, `query:${(state.history[0]?.id ?? 0) + 1}`);
@@ -111,12 +112,16 @@ export function SQLTerminal() {
     runningRef.current = false;
     setRunning(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [caseDef.id, lang, discover, dispatch, state.history, outcomeKey]);
+  }, [caseDef.id, lang, discover, dispatch, state.history, state.discovered, outcomeKey]);
 
   const loadSql = (sql: string) => {
     sfx.click();
     editor.current?.setValue(sql);
   };
+
+  const badges = caseDef.badges;
+  const badgeNow = badges ? badges[badgeIndex(badges, Object.keys(state.discovered))]?.id : undefined;
+  const locked = lockedTables(badges, Object.keys(state.discovered));
 
   const r = outcome?.response;
   const rows = (n: number) => (n === 1 ? t("rows1") : t("rowsN", { n }));
@@ -159,6 +164,7 @@ export function SQLTerminal() {
       {/* ---- tables ---- */}
       <aside className="term__side" aria-label={t("tables")}>
         <div className="term__panel-title">{t("tables")}</div>
+        {badgeNow && <div className="term__badge">🪪 {t("badge", { x: badgeNow })}</div>}
         <div className="os-scroll flex-1">
           {!schema && <div className="p-3 os-dim">{t("loading")}</div>}
           {schema?.map((tb) => (
@@ -167,6 +173,11 @@ export function SQLTerminal() {
                 <span>
                   {expanded === tb.name ? "▾" : "▸"} {tb.name}
                 </span>
+                {locked.has(tb.name) && (
+                  <span className="term__lock" title={t("lockedTable", { x: locked.get(tb.name)! })} aria-label={t("lockedTable", { x: locked.get(tb.name)! })}>
+                    🔒 {locked.get(tb.name)}
+                  </span>
+                )}
                 <span className="os-dim">{tb.rowCount}</span>
               </button>
               {expanded === tb.name && (

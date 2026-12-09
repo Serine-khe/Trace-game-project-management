@@ -1,5 +1,6 @@
 "use client";
 
+import { CASE_IDS } from "@/game/cases";
 import { useMemo, useState, type ReactNode } from "react";
 import { useGame } from "@/game/GameContext";
 import { Overlay } from "@/components/ui/Overlay";
@@ -29,7 +30,8 @@ export function CaseConclusion() {
   const [result, setResult] = useState<ConclusionResult | null>(state.solved ? state.lastConclusion : null);
 
   const slots = proofSlots(caseDef);
-  const suspects = caseDef.persons.filter((p) => p.suspect !== false);
+  const nextCase = CASE_IDS[CASE_IDS.indexOf(caseDef.id) + 1];
+  const suspects = caseDef.persons.filter((p) => p.suspect !== false || p.inAnswer);
   const found = useMemo(
     () =>
       Object.keys(state.discovered)
@@ -107,6 +109,11 @@ export function CaseConclusion() {
             <button type="button" className="paper-btn" onClick={() => openOverlay({ type: "notebook" })}>
               {t("backNotebook")}
             </button>
+            {solved && nextCase && (
+              <button type="button" className="paper-btn paper-btn--solid" onClick={() => (window.location.search = `?case=${nextCase}`)}>
+                {t("nextCase")}
+              </button>
+            )}
           </div>
         </article>
       </Overlay>

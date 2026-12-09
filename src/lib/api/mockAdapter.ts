@@ -1,4 +1,5 @@
 import { deriveClues, detectClues, type QueryRule } from "@/game/clueEngine";
+import { badgeIndex, lockedTables, tablesInSql } from "@/game/badges";
 import { getCase } from "@/game/cases";
 import { CASE_RULES } from "@/game/cases/rules";
 import { compileRules, evaluateConclusion } from "@/game/rulesSpec";
@@ -61,9 +62,22 @@ export class MockInvestigationAPI implements InvestigationAPI {
     return getCase(caseId, lang).tables.map(({ rows, ...t }) => ({ ...t, rowCount: rows.length }));
   }
 
-  async runQuery(caseId: string, input: string, lang: Lang): Promise<QueryResponse> {
+  async runQuery(caseId: string, input: string, lang: Lang, discovered: string[] = []): Promise<QueryResponse> {
     const v = validateQuery(input, lang);
     if (!v.ok) return { ok: false, kind: "forbidden", error: v.error, hint: v.hint };
+
+    const badges = getCase(caseId, lang).badges;
+    const locked = lockedTables(badges, discovered);
+    const denied = tablesInSql(v.sql, locked.keys())[0];
+    if (denied && badges) {
+      const badge = badges[badgeIndex(badges, discovered)].id;
+      return {
+        ok: false,
+        kind: "forbidden",
+        error: translate(lang, "errAccess", { badge, x: denied }),
+        hint: translate(lang, "errAccessHint", { need: locked.get(denied)! }),
+      };
+    }
 
     let db: SqlJsDatabase;
     try {
