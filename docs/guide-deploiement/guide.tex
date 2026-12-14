@@ -75,10 +75,11 @@ Chaque ordinateur fait tourner une partie de TRACE. Tout le monde lit les
 \midrule
 1 · passerelle & BENFATTOUM Meriem Salsabil & Consul, Traefik, frontend & 80, 8080, 8500, 3000 & \pageref{pc1} \\
 2 · données & SALMI Meriem & PostgreSQL, RabbitMQ & 5432, 5672, 15672 & \pageref{pc2} \\
-3 · auth & LAMARA MED Neila & auth-service & 8001 & \pageref{pc3} \\
+3 · auth & KHEDDACHE Serine Rouaida & auth-service & 8001 & \pageref{pc3} \\
 4 · jeu & ISSAAD Aya & game-service-1 & 8002 & \pageref{pc4} \\
 5 · workers & HASSINE Imane & query-worker-1 et 2, game-service-2 & 8002 & \pageref{pc5} \\
-coordination & KHEDDACHE Serine Rouaida & le code, les adresses IP, la vérification, la démo, le plan B & -- & \pageref{coord} \\
+coordination & KHEDDACHE Serine Rouaida & le code, les adresses IP, la vérification, le plan B & -- & \pageref{coord} \\
+présentation & LAMARA MED Neila & pas de PC : présente la démo à l'oral, fait les captures d'écran & -- & \pageref{coord} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -423,7 +424,7 @@ lieu de \code{down} : cela efface \textbf{toutes} les données. Ne le faites
 que si elle le demande.}
 
 % ==================================================================
-\pc{3}{Authentification}{LAMARA MED Neila}\label{pc3}
+\pc{3}{Authentification}{KHEDDACHE Serine Rouaida}\label{pc3}
 
 \textbf{Votre rôle :} vous gérez les comptes. \textbf{auth-service} crée les
 comptes, vérifie les mots de passe et donne les \textbf{jetons} (JWT signés en
@@ -563,9 +564,15 @@ Les requêtes remarchent.
 {\color{coverblue}\rule{\linewidth}{1.4pt}}\par\vspace{6pt}
 \label{coord}
 
-\textbf{Votre rôle :} vous ne faites pas tourner de PC, vous faites tourner
-l'équipe : le code, les adresses IP, l'ordre de démarrage, la vérification,
-la démo et le plan B.
+\textbf{Votre rôle :} en plus du PC 3, vous faites tourner l'équipe : le
+code, les adresses IP, l'ordre de démarrage, la vérification et le plan B.
+\textbf{LAMARA MED Neila} (sans PC) présente la démo à l'oral, suit l'ordre
+ci-dessous et fait les captures d'écran pour le rapport.
+
+\attention{sur votre PC, arrêtez d'abord la version \og un seul PC\fg{}
+(dans \code{trace-game-baseline} : \code{docker compose down}, sans \code{-v}),
+pour libérer la mémoire. Pour le PC 3, travaillez dans \code{C:\textbackslash trace}
+comme les autres.}
 
 \subsection*{1. Envoyer le projet}
 Le fichier \code{trace.zip} est sur votre Bureau (fait à partir du dernier
