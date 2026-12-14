@@ -1,0 +1,679 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.3}
+\pagestyle{plain}
+
+\definecolor{coverblue}{HTML}{1F3A4D}
+\definecolor{codebg}{gray}{0.95}
+\definecolor{warn}{HTML}{8A2A1B}
+\definecolor{okgreen}{HTML}{2E6B34}
+\lstset{basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{codebg}, frame=single,
+  rulecolor=\color{gray!40}, breaklines=false, columns=fullflexible,
+  showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {â}{{\^a}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {û}{{\^u}}1 {ç}{{\c{c}}}1 {É}{{\'E}}1}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\attention}[1]{\par\smallskip{\color{warn}\textbf{Attention :} #1}\par}
+\newcommand{\ok}[1]{\par\smallskip{\color{okgreen}\textbf{C'est bon si :} #1}\par}
+\newcommand{\btn}[1]{\textsf{\bfseries [#1]}}
+
+% En-tête d'une page PC : \pc{numéro}{rôle}{membre}
+\newcommand{\pc}[3]{%
+  \newpage
+  {\color{coverblue}\rule{\linewidth}{1.4pt}}\par\vspace{4pt}
+  {\LARGE\bfseries PC #1 · #2\par}\vspace{4pt}
+  {\large Responsable : \textbf{#3}\par}
+  {\color{coverblue}\rule{\linewidth}{1.4pt}}\par\vspace{6pt}
+}
+
+\begin{document}
+\sloppy
+
+% ==================================================================
+\begin{center}
+  {\bfseries Université M'Hamed Bougara de Boumerdès · Département d'Informatique\par}
+  \vspace{6pt}
+  {\color{coverblue}\rule{0.8\linewidth}{1.2pt}\par}
+  \vspace{6pt}
+  {\Large\bfseries TRACE · Guide de déploiement sur 5 ordinateurs\par}
+  \vspace{4pt}
+  {Projet TP -- Web Avancée et Microservices\par}
+  {\small Pour débutantes : aucune connaissance de Docker ni de Git n'est nécessaire\par}
+  \vspace{4pt}
+  {\color{coverblue}\rule{0.8\linewidth}{1.2pt}\par}
+\end{center}
+
+\vspace{-10pt}
+\section*{Qui fait quoi}
+
+Chaque ordinateur fait tourner une partie de TRACE. Tout le monde lit les
+\textbf{étapes communes A à F} (pages \pageref{debut} à \pageref{fin}), puis
+\textbf{sa} page.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\linewidth}{l l X l c}
+\toprule
+\textbf{PC} & \textbf{Responsable} & \textbf{Ce qui tourne} & \textbf{Ports} & \textbf{Page} \\
+\midrule
+1 · passerelle & BENFATTOUM Meriem Salsabil & Consul, Traefik, frontend & 80, 8080, 8500, 3000 & \pageref{pc1} \\
+2 · données & SALMI Meriem & PostgreSQL, RabbitMQ & 5432, 5672, 15672 & \pageref{pc2} \\
+3 · auth & LAMARA MED Neila & auth-service & 8001 & \pageref{pc3} \\
+4 · jeu & ISSAAD Aya & game-service-1 & 8002 & \pageref{pc4} \\
+5 · workers & HASSINE Imane & query-worker-1 et 2, game-service-2 & 8002 & \pageref{pc5} \\
+coordination & KHEDDACHE Serine Rouaida & le code, les adresses IP, la vérification, la démo, le plan B & -- & \pageref{coord} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{Le programme}
+
+\textbf{Aujourd'hui (avec Internet), environ 1 h 30 :}
+\begin{enumerate}
+  \item Installer Docker Desktop (étape B), environ 30 minutes.
+  \item Récupérer le projet (étape C), 5 minutes.
+  \item Préparer votre partie (étape D) : Docker télécharge et construit tout,
+        de 10 à 30 minutes. \textbf{Après cette étape, plus besoin d'Internet.}
+  \item Répétition générale : réseau commun (étape E), démarrage dans l'ordre
+        et vérification par Serine. Puis on arrête tout (étape F).
+\end{enumerate}
+
+\textbf{Demain, avant la présentation, 10 minutes :} on refait seulement
+l'étape E (les adresses IP changent souvent d'un jour à l'autre) et on démarre
+dans l'ordre : PC 1, 2, 3, 4, puis 5.
+
+\section*{Le schéma}
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+ navigateur --> PC 1 Traefik :80 --+--> /api/auth --> PC 3 auth-service :8001
+                                   +--> /api/game --> PC 4 game-service-1 :8002 } à tour
+                                   |                  PC 5 game-service-2 :8002 } de rôle
+                                   +--> /         --> PC 1 frontend :3000
+ game-service --(tâche SQL)--> PC 2 RabbitMQ --> PC 5 query-worker-1 / -2
+ chaque service --(inscription)--> PC 1 Consul <-- Traefik y lit ses routes
+ auth + game --> PC 2 PostgreSQL (bases trace_auth et trace_game)
+\end{lstlisting}
+
+% ==================================================================
+\newpage
+\section*{Étape A · Les bases (à lire une fois)}\label{debut}
+
+\subsection*{Les mots à connaître}
+\begin{description}[leftmargin=0pt]
+  \item[Docker] un programme qui fait tourner des logiciels dans des
+        \og boîtes\fg{} prêtes à l'emploi. Grâce à lui, vous n'installez ni
+        Python, ni PostgreSQL, ni rien d'autre : Docker s'en occupe.
+  \item[Conteneur] une de ces boîtes en train de tourner, par exemple
+        \code{postgres} ou \code{auth-service}.
+  \item[PowerShell] la fenêtre où l'on tape des commandes.
+  \item[Le dossier du projet] \code{C:\textbackslash trace}. Toutes les
+        commandes de ce guide se tapent \textbf{depuis ce dossier}.
+  \item[Adresse IP] le \og numéro\fg{} de votre PC sur le réseau, par
+        exemple \code{192.168.43.27}.
+  \item[Port] une \og porte\fg{} d'un PC (un numéro, par exemple 8001). Chaque
+        service écoute à sa porte.
+\end{description}
+
+\subsection*{Ouvrir PowerShell dans le dossier du projet}
+\begin{enumerate}
+  \item Ouvrir l'Explorateur de fichiers et aller dans \code{C:\textbackslash trace}.
+  \item Cliquer dans la \textbf{barre d'adresse} en haut (là où il est écrit
+        \code{C:\textbackslash trace}), effacer, taper \code{powershell}, puis
+        appuyer sur \textbf{Entrée}.
+  \item Une fenêtre s'ouvre. La ligne se termine par \code{PS C:\textbackslash trace>} :
+        vous êtes au bon endroit.
+\end{enumerate}
+
+\subsection*{Taper une commande}
+\begin{itemize}
+  \item \textbf{Copiez} la commande du guide (chaque cadre gris = une commande,
+        même si elle passe sur deux lignes dans le PDF), puis
+        \textbf{collez-la} dans PowerShell avec \textbf{Ctrl+V} ou un
+        \textbf{clic droit}. Appuyez sur \textbf{Entrée}.
+  \item \textbf{Attendez} que la ligne \code{PS C:\textbackslash trace>} revienne
+        avant de taper la commande suivante. Certaines commandes durent
+        plusieurs minutes : c'est normal.
+  \item Ne fermez pas la fenêtre pendant qu'une commande travaille.
+  \item Si vous voyez du texte \textbf{rouge} ou le mot \textbf{ERROR} :
+        faites une capture d'écran et envoyez-la à Serine. Ne retapez pas
+        de commandes au hasard.
+\end{itemize}
+
+\subsection*{PowerShell \og administrateur\fg{}}
+Seules deux commandes en ont besoin (le pare-feu, et \code{wsl --update} en
+cas de problème). Menu Démarrer $\rightarrow$ taper \code{PowerShell}
+$\rightarrow$ \textbf{clic droit} sur \og Windows PowerShell\fg{}
+$\rightarrow$ \btn{Exécuter en tant qu'administrateur} $\rightarrow$ \btn{Oui}.
+
+% ==================================================================
+\newpage
+\section*{Étape B · Installer Docker Desktop (aujourd'hui, avec Internet)}
+
+Il faut au moins \textbf{8 Go de RAM} et \textbf{15 Go d'espace libre} sur le
+disque \code{C:}.
+
+\begin{enumerate}
+  \item Aller sur \code{https://www.docker.com/products/docker-desktop/} et
+        cliquer sur \btn{Download for Windows -- AMD64}. (Si votre PC est un
+        modèle ARM, ce qui est rare, choisir ARM64.)
+  \item Ouvrir le fichier téléchargé \code{Docker Desktop Installer.exe}.
+        Accepter la question de Windows (\btn{Oui}).
+  \item Dans l'installateur, \textbf{laisser coché} \og Use WSL 2 instead of
+        Hyper-V\fg{}, cliquer \btn{OK}, attendre, puis
+        \btn{Close and restart} : le PC redémarre.
+  \item Après le redémarrage, ouvrir \textbf{Docker Desktop} (menu Démarrer).
+        Accepter les conditions d'utilisation. Quand il propose de créer un
+        compte ou de se connecter, choisir \btn{Skip} ou
+        \btn{Continue without signing in} : \textbf{pas besoin de compte}.
+        Passer aussi le questionnaire (\btn{Skip}).
+  \item Attendre qu'en bas à gauche de la fenêtre Docker il y ait
+        \textbf{Engine running} (point vert).
+\end{enumerate}
+
+\ok{dans PowerShell, la commande suivante affiche un numéro de version :}
+\begin{lstlisting}
+docker compose version
+\end{lstlisting}
+
+\subsection*{Si Docker ne démarre pas}
+\begin{itemize}
+  \item \textbf{Message sur WSL} (\og WSL update\fg{}, \og WSL 2 is not
+        installed\fg{}) : dans un PowerShell \textbf{administrateur}, taper
+        la commande ci-dessous, puis redémarrer le PC.
+\begin{lstlisting}
+wsl --update
+\end{lstlisting}
+  \item \textbf{Message \og Virtualization support not detected\fg{}} : la
+        virtualisation est désactivée dans le BIOS du PC. Prévenir Serine
+        tout de suite (il faut l'activer au démarrage du PC, la touche
+        dépend de la marque), ou échanger de PC avec une autre personne.
+  \item \textbf{Message \og The file cannot be accessed by the system\fg{}} :
+        après l'étape C, lancer dans PowerShell (dans \code{C:\textbackslash trace}) :
+\begin{lstlisting}
+powershell -ExecutionPolicy Bypass -File scripts\start-docker-windows.ps1
+\end{lstlisting}
+\end{itemize}
+
+\subsection*{À savoir}
+\textbf{Docker Desktop doit être ouvert} (Engine running) chaque fois que vous
+utilisez le projet, aujourd'hui comme demain. Son onglet \textbf{Containers}
+montre vos conteneurs : un point vert veut dire qu'il tourne, et un clic
+sur un conteneur montre son journal (ses messages).
+
+% ==================================================================
+\newpage
+\section*{Étape C · Récupérer le projet}
+
+Pas besoin de Git. Serine envoie le fichier \textbf{\code{trace.zip}}
+(environ 57 Mo) sur le groupe, sur Drive ou par clé USB.
+
+\begin{enumerate}
+  \item Enregistrer \code{trace.zip} dans le dossier \textbf{Téléchargements}.
+  \item Ouvrir PowerShell (n'importe où : menu Démarrer $\rightarrow$
+        \code{PowerShell}) et coller :
+\begin{lstlisting}
+Expand-Archive "$HOME\Downloads\trace.zip" C:\ -Force
+\end{lstlisting}
+        Cela crée le dossier \code{C:\textbackslash trace}.
+\end{enumerate}
+
+\textbf{Sans commande :} clic droit sur \code{trace.zip} $\rightarrow$
+\btn{Extraire tout...} $\rightarrow$ remplacer le chemin proposé par
+\code{C:\textbackslash} $\rightarrow$ \btn{Extraire}.
+
+\ok{en ouvrant \code{C:\textbackslash trace}, vous voyez directement les
+dossiers \code{backend}, \code{deploy}, \code{scripts} et le fichier
+\code{docker-compose.yml}. Si vous voyez un deuxième dossier \code{trace}
+à l'intérieur, l'extraction est allée un niveau trop loin : supprimez
+\code{C:\textbackslash trace} et recommencez en choisissant bien
+\code{C:\textbackslash}.}
+
+\attention{ne mettez pas le projet sur le Bureau, dans Documents ni dans
+OneDrive : OneDrive synchronise les fichiers et peut les abîmer. Utilisez
+\code{C:\textbackslash trace}.}
+
+\textbf{Avec Git (facultatif, pour celles qui l'ont déjà) :}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+git clone -b level-0-tutorial https://github.com/Serine-khe/Trace-game-project-management.git C:\trace
+\end{lstlisting}
+
+% ==================================================================
+\section*{Étape D · Préparer votre partie (aujourd'hui, avec Internet)}
+
+Ouvrir PowerShell \textbf{dans \code{C:\textbackslash trace}} (voir étape A) et
+coller la ou les commandes \og Préparer\fg{} de \textbf{votre page}. Docker
+télécharge et construit vos conteneurs : de 10 à 30 minutes selon la
+connexion. Beaucoup de lignes défilent, c'est normal.
+
+\ok{la ligne \code{PS C:\textbackslash trace>} est revenue, et les dernières
+lignes ne contiennent pas \textbf{ERROR}. Dans Docker Desktop, onglet
+\textbf{Images}, vos images sont listées.}
+
+Si le téléchargement s'arrête (coupure Internet), relancez simplement la même
+commande : Docker reprend là où il s'était arrêté.
+
+% ==================================================================
+\newpage
+\section*{Étape E · Le réseau et les adresses (aujourd'hui, puis demain)}
+
+\begin{enumerate}
+  \item \textbf{Tous les PC sur le même réseau.} Le Wi-Fi de l'école bloque
+        souvent les échanges entre ordinateurs. Le plus sûr : le
+        \textbf{partage de connexion d'un téléphone}, et les 5 PC s'y
+        connectent. (Pas besoin d'Internet, seulement d'être sur le même
+        réseau.)
+  \item Mettre ce réseau en \textbf{Privé} : Paramètres Windows
+        $\rightarrow$ Réseau et Internet $\rightarrow$ Wi-Fi $\rightarrow$
+        cliquer sur le réseau connecté $\rightarrow$ Type de profil réseau :
+        \textbf{Privé}.
+  \item \textbf{Votre adresse IP :} dans PowerShell, taper \code{ipconfig}. Dans
+        le paragraphe \og Carte réseau sans fil Wi-Fi\fg{}, lire la ligne
+        \textbf{Adresse IPv4} (par exemple \code{192.168.43.27}). L'envoyer à
+        Serine sur le groupe avec votre numéro de PC.
+  \item \textbf{Ouvrir vos ports :} coller la commande \og Pare-feu\fg{} de
+        votre page dans un PowerShell \textbf{administrateur}. (Une seule
+        fois : pas besoin de la refaire demain.) Si Windows affiche une
+        fenêtre \og Autoriser l'accès\fg{} pour Docker, cocher \og Réseaux
+        privés\fg{} et cliquer \btn{Autoriser}.
+  \item \textbf{Le fichier des adresses :} Serine poste sur le groupe un
+        bloc de 5 lignes (\code{GATEWAY\_IP=...} etc.). Dans PowerShell (dans
+        \code{C:\textbackslash trace}), taper ces deux commandes, l'une après
+        l'autre :
+\begin{lstlisting}
+copy deploy\.env.example deploy\.env
+\end{lstlisting}
+\begin{lstlisting}
+notepad deploy\.env
+\end{lstlisting}
+        Le Bloc-notes s'ouvre. Remplacer les 5 lignes \code{GATEWAY\_IP} à
+        \code{WORKER\_IP} par celles de Serine. Ne rien changer d'autre.
+        \textbf{Ctrl+S} pour enregistrer, puis fermer.
+\end{enumerate}
+
+\ok{la commande \code{type deploy\textbackslash .env} affiche les 5 bonnes
+adresses. Elles doivent être \textbf{les mêmes sur les 5 PC}.}
+
+\attention{ne changez pas de réseau une fois les adresses envoyées : votre
+adresse IP changerait. Si cela arrive, prévenez Serine : il faudra refaire
+le point 5 sur tous les PC et redémarrer.}
+
+% ==================================================================
+\section*{Étape F · Démarrer, vérifier, arrêter}\label{fin}
+
+\begin{itemize}
+  \item \textbf{Démarrer :} la commande \og Démarrer\fg{} de votre page,
+        \textbf{seulement quand c'est votre tour} : PC 1, puis 2, 3, 4 et 5.
+        Elle prend quelques secondes, car tout est déjà préparé.
+  \item \textbf{Vérifier :} voir \og C'est bon si\fg{} sur votre page.
+  \item \textbf{Arrêter, ce soir après la répétition :} la commande
+        \og Arrêter\fg{} de votre page. Elle n'efface rien : tout reste prêt
+        pour demain.
+\end{itemize}
+
+\textbf{Demain :} ouvrir Docker Desktop (attendre Engine running), refaire
+l'étape E (points 1, 3 et 5 seulement), puis démarrer dans l'ordre.
+
+% ==================================================================
+\pc{1}{Passerelle}{BENFATTOUM Meriem Salsabil}\label{pc1}
+
+\textbf{Votre rôle :} vous êtes la porte d'entrée. Le navigateur parle à
+\textbf{Traefik} sur votre PC, et Traefik envoie chaque demande au bon PC.
+Vous avez aussi \textbf{Consul}, l'annuaire où tous les services
+s'inscrivent, et le \textbf{frontend} (les écrans du jeu).
+\textbf{Vous démarrez toujours en premier.}
+
+\subsection*{Préparer (aujourd'hui, avec Internet, étape D)}
+\begin{lstlisting}
+docker compose -f deploy/server-1-gateway.yml --env-file deploy/.env.example build
+\end{lstlisting}
+\begin{lstlisting}
+docker compose -f deploy/server-1-gateway.yml --env-file deploy/.env.example pull --ignore-buildable
+\end{lstlisting}
+
+\subsection*{Pare-feu (PowerShell administrateur, une seule fois)}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+New-NetFirewallRule -DisplayName "TRACE PC1" -Direction Inbound -Protocol TCP -LocalPort 80,8080,8500,3000 -Action Allow
+\end{lstlisting}
+
+\subsection*{Démarrer (en premier)}
+\begin{lstlisting}
+docker compose -f deploy/server-1-gateway.yml --env-file deploy/.env up -d
+\end{lstlisting}
+Puis écrire \og PC 1 prêt\fg{} sur le groupe.
+
+\ok{dans Docker Desktop, 3 conteneurs verts : \code{consul},
+\code{traefik} et \code{frontend}. Dans le navigateur,
+\code{http://localhost:8500} affiche Consul, et \code{http://localhost:8080}
+affiche Traefik. Au fil des démarrages des autres, leurs services
+apparaissent en vert dans Consul.}
+
+\subsection*{Arrêter}
+\begin{lstlisting}
+docker compose -f deploy/server-1-gateway.yml --env-file deploy/.env down
+\end{lstlisting}
+
+\subsection*{Pendant la démo}
+Votre PC peut servir d'écran principal : le jeu sur \code{http://localhost},
+Consul sur \code{http://localhost:8500}, Traefik sur \code{http://localhost:8080}.
+
+\textbf{Bon à savoir :} si vous redémarrez Consul, il oublie tous les
+services, mais chacun s'en rend compte et se réinscrit tout seul en
+15 secondes environ. Rien à faire sur les autres PC.
+
+% ==================================================================
+\pc{2}{Données}{SALMI Meriem}\label{pc2}
+
+\textbf{Votre rôle :} vous gardez les données et les messages.
+\textbf{PostgreSQL} stocke les comptes (base \code{trace\_auth}) et la
+progression des joueurs (base \code{trace\_game}). \textbf{RabbitMQ} transporte
+les requêtes SQL des joueurs vers les workers.
+
+\subsection*{Préparer (aujourd'hui, avec Internet, étape D)}
+Rien à construire, seulement à télécharger :
+\begin{lstlisting}
+docker compose -f deploy/server-2-data.yml --env-file deploy/.env.example pull
+\end{lstlisting}
+
+\subsection*{Pare-feu (PowerShell administrateur, une seule fois)}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+New-NetFirewallRule -DisplayName "TRACE PC2" -Direction Inbound -Protocol TCP -LocalPort 5432,5672,15672 -Action Allow
+\end{lstlisting}
+
+\subsection*{Démarrer (juste après le PC 1)}
+\begin{lstlisting}
+docker compose -f deploy/server-2-data.yml --env-file deploy/.env up -d
+\end{lstlisting}
+Attendre 30 secondes (la base se prépare), puis écrire \og PC 2 prêt\fg{}.
+
+\ok{dans Docker Desktop, 2 conteneurs verts : \code{postgres} et
+\code{rabbitmq}. Dans le navigateur, \code{http://localhost:15672} affiche
+RabbitMQ (utilisateur \code{trace}, mot de passe \code{trace}). Une fois le
+PC 5 démarré, l'onglet \textbf{Queues} montre la file \code{trace.sql.jobs}
+avec \textbf{2 consumers}.}
+
+\subsection*{Arrêter}
+\begin{lstlisting}
+docker compose -f deploy/server-2-data.yml --env-file deploy/.env down
+\end{lstlisting}
+
+\subsection*{Pendant la démo}
+Montrer la page de RabbitMQ : la file \code{trace.sql.jobs}, ses 2
+consommateurs, et le graphique qui bouge quand un joueur lance une requête.
+
+\attention{les comptes et la progression sont gardés d'un jour à l'autre.
+Pour repartir d'une base vide, Serine peut vous demander \code{down -v} au
+lieu de \code{down} : cela efface \textbf{toutes} les données. Ne le faites
+que si elle le demande.}
+
+% ==================================================================
+\pc{3}{Authentification}{LAMARA MED Neila}\label{pc3}
+
+\textbf{Votre rôle :} vous gérez les comptes. \textbf{auth-service} crée les
+comptes, vérifie les mots de passe et donne les \textbf{jetons} (JWT signés en
+RS256). Votre PC est le seul à avoir la clé privée qui signe les jetons.
+
+\subsection*{Préparer (aujourd'hui, avec Internet, étape D)}
+\begin{lstlisting}
+docker compose -f deploy/server-3-auth.yml --env-file deploy/.env.example build
+\end{lstlisting}
+
+\subsection*{Pare-feu (PowerShell administrateur, une seule fois)}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+New-NetFirewallRule -DisplayName "TRACE PC3" -Direction Inbound -Protocol TCP -LocalPort 8001 -Action Allow
+\end{lstlisting}
+
+\subsection*{Démarrer (quand les PC 1 et 2 sont prêts)}
+\begin{lstlisting}
+docker compose -f deploy/server-3-auth.yml --env-file deploy/.env up -d
+\end{lstlisting}
+Puis écrire \og PC 3 prêt\fg{}.
+
+\ok{dans Docker Desktop, le conteneur \code{auth-service} est vert, et en
+cliquant dessus, son journal contient la ligne
+\code{[consul] registered auth-service-1}. Dans le navigateur,
+\code{http://localhost:8001/health} affiche \code{"status": "ok"}.
+Dans Consul (PC 1), \code{auth-service} est vert.}
+
+\subsection*{Arrêter}
+\begin{lstlisting}
+docker compose -f deploy/server-3-auth.yml --env-file deploy/.env down
+\end{lstlisting}
+
+\subsection*{Pendant la démo}
+Expliquer l'inscription et la connexion : le jeton RS256, les rôles joueur et
+enseignant, et le fait que game-service vérifie le jeton tout seul avec la
+clé publique.
+
+% ==================================================================
+\pc{4}{Jeu}{ISSAAD Aya}\label{pc4}
+
+\textbf{Votre rôle :} vous faites tourner la logique du jeu.
+\textbf{game-service-1} gère les enquêtes, la progression, les réponses et le
+classement, et envoie chaque requête SQL à RabbitMQ. Au premier démarrage,
+il prépare aussi les tables de la base et charge les enquêtes.
+
+\subsection*{Préparer (aujourd'hui, avec Internet, étape D)}
+\begin{lstlisting}
+docker compose -f deploy/server-4-game.yml --env-file deploy/.env.example build
+\end{lstlisting}
+
+\subsection*{Pare-feu (PowerShell administrateur, une seule fois)}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+New-NetFirewallRule -DisplayName "TRACE PC4" -Direction Inbound -Protocol TCP -LocalPort 8002 -Action Allow
+\end{lstlisting}
+
+\subsection*{Démarrer (quand le PC 3 est prêt)}
+\begin{lstlisting}
+docker compose -f deploy/server-4-game.yml --env-file deploy/.env up -d
+\end{lstlisting}
+Attendre que le journal du conteneur (Docker Desktop, clic sur
+\code{game-service}) affiche \code{[consul] registered game-service-1}, environ
+20 secondes, puis écrire \og PC 4 prêt\fg{}. Le PC 5 attend ce message.
+
+\ok{\code{http://localhost:8002/health} affiche
+\code{"instance": "game-service-1"}, et \code{game-service} est vert dans
+Consul.}
+
+\subsection*{Arrêter}
+\begin{lstlisting}
+docker compose -f deploy/server-4-game.yml --env-file deploy/.env down
+\end{lstlisting}
+
+\subsection*{Pendant la démo : la panne}
+Vous montrez que le système résiste à une panne. Arrêtez votre game-service :
+\begin{lstlisting}
+docker compose -f deploy/server-4-game.yml --env-file deploy/.env stop game-service
+\end{lstlisting}
+Après une dizaine de secondes, Consul le marque en rouge, Traefik ne lui
+envoie plus rien, et \textbf{le jeu continue} grâce à game-service-2 (PC 5).
+Pour le relancer :
+\begin{lstlisting}
+docker compose -f deploy/server-4-game.yml --env-file deploy/.env start game-service
+\end{lstlisting}
+
+% ==================================================================
+\pc{5}{Workers}{HASSINE Imane}\label{pc5}
+
+\textbf{Votre rôle :} vous exécutez le SQL des joueurs. Les deux
+\textbf{query-workers} prennent les tâches dans RabbitMQ, vérifient le SQL,
+l'exécutent sur une copie des dossiers et renvoient le résultat. Vous avez
+aussi \textbf{game-service-2}, la deuxième copie du jeu, pour que Traefik
+partage la charge.
+
+\subsection*{Préparer (aujourd'hui, avec Internet, étape D)}
+\begin{lstlisting}
+docker compose -f deploy/server-5-worker.yml --env-file deploy/.env.example build
+\end{lstlisting}
+
+\subsection*{Pare-feu (PowerShell administrateur, une seule fois)}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+New-NetFirewallRule -DisplayName "TRACE PC5" -Direction Inbound -Protocol TCP -LocalPort 8002 -Action Allow
+\end{lstlisting}
+
+\subsection*{Démarrer (en dernier, après \og PC 4 prêt\fg{})}
+\begin{lstlisting}
+docker compose -f deploy/server-5-worker.yml --env-file deploy/.env up -d
+\end{lstlisting}
+Puis écrire \og PC 5 prêt\fg{}.
+
+\ok{dans Docker Desktop, 3 conteneurs verts : \code{query-worker-1},
+\code{query-worker-2} et \code{game-service-2}. Dans Consul (PC 1),
+\code{query-worker} et \code{game-service} ont chacun \textbf{2 instances}.
+Dans RabbitMQ (PC 2), la file \code{trace.sql.jobs} a \textbf{2 consumers}.}
+
+\subsection*{Arrêter}
+\begin{lstlisting}
+docker compose -f deploy/server-5-worker.yml --env-file deploy/.env down
+\end{lstlisting}
+
+\subsection*{Pendant la démo : la file d'attente}
+Arrêtez les deux workers :
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+docker compose -f deploy/server-5-worker.yml --env-file deploy/.env stop query-worker-1 query-worker-2
+\end{lstlisting}
+Une requête dans le jeu répond alors \og l'ordinateur des archives est
+occupé\fg{} au bout de 8 secondes, au lieu de bloquer. Relancez-en un :
+\begin{lstlisting}
+docker compose -f deploy/server-5-worker.yml --env-file deploy/.env start query-worker-1
+\end{lstlisting}
+Les requêtes remarchent.
+
+% ==================================================================
+\newpage
+{\color{coverblue}\rule{\linewidth}{1.4pt}}\par\vspace{4pt}
+{\LARGE\bfseries Coordination\par}\vspace{4pt}
+{\large Responsable : \textbf{KHEDDACHE Serine Rouaida}\par}
+{\color{coverblue}\rule{\linewidth}{1.4pt}}\par\vspace{6pt}
+\label{coord}
+
+\textbf{Votre rôle :} vous ne faites pas tourner de PC, vous faites tourner
+l'équipe : le code, les adresses IP, l'ordre de démarrage, la vérification,
+la démo et le plan B.
+
+\subsection*{1. Envoyer le projet}
+Le fichier \code{trace.zip} est sur votre Bureau (fait à partir du dernier
+commit). L'envoyer sur le groupe, sur Drive ou par clé USB. Si vous changez
+le code, refaites le zip depuis le dossier \code{trace-game-baseline} :
+\begin{lstlisting}
+git archive --format=zip --prefix=trace/ -o $HOME\Desktop\trace.zip HEAD
+\end{lstlisting}
+
+\subsection*{2. Suivre l'installation}
+Vérifier que chacune a \og Engine running\fg{} (étape B) et a fini
+\og Préparer\fg{} sans \textbf{ERROR} (étape D) \textbf{avant} de quitter
+Internet.
+
+\subsection*{3. Les adresses (étape E)}
+Récupérer les 5 adresses IPv4, puis poster sur le groupe, en un seul message :
+\begin{lstlisting}
+GATEWAY_IP=<IP du PC 1>
+DATA_IP=<IP du PC 2>
+AUTH_IP=<IP du PC 3>
+GAME_IP=<IP du PC 4>
+WORKER_IP=<IP du PC 5>
+\end{lstlisting}
+Chacune les colle dans son \code{deploy\textbackslash .env}. Les mots de passe
+restent ceux de l'exemple, les mêmes partout.
+
+\subsection*{4. Le départ}
+Annoncer les tours : PC 1, attendre \og prêt\fg{}, puis PC 2, 3, 4 et 5.
+
+\subsection*{5. Vérifier (la preuve pour le rapport)}
+Depuis votre PC (sur le même réseau), dans le dossier du projet :
+\begin{lstlisting}
+powershell -ExecutionPolicy Bypass -File scripts\check-deployment.ps1 -Gateway <IP du PC 1>
+\end{lstlisting}
+Le script doit montrer 6 instances \og passing\fg{} sur \textbf{5 adresses
+différentes}, les 3 routes de Traefik, et \code{game-service-1} /
+\code{game-service-2} qui alternent. Faire des captures d'écran de cette
+sortie, de Consul, de Traefik et de RabbitMQ pour le rapport et la
+diapositive 12. Puis ouvrir \code{http://<IP du PC 1>}, créer un compte et
+jouer une requête.
+
+\subsection*{Ordre de la démo}
+\begin{enumerate}
+  \item Ouvrir le jeu sur \code{http://<IP du PC 1>}, créer un compte, se connecter (PC 3).
+  \item Lancer une requête SQL : la montrer passer dans RabbitMQ (PC 2) et revenir avec un indice.
+  \item Essayer \code{DROP TABLE} : refusé.
+  \item Arrêter game-service-1 (Aya, PC 4) : le jeu continue.
+  \item Arrêter les workers (Imane, PC 5) : \og ordinateur occupé\fg{}, puis relancer.
+  \item Montrer Consul et Traefik (Meriem Salsabil, PC 1).
+\end{enumerate}
+
+\subsection*{Plan B : tout sur un seul PC}
+Si le réseau ne marche pas le jour J, tout tourne sur votre ordinateur, dans le
+dossier du projet :
+\begin{lstlisting}
+docker compose up -d --build
+\end{lstlisting}
+Puis \code{http://localhost}. Les tableaux de bord sont sur les ports 8080
+(Traefik), 8500 (Consul) et 15672 (RabbitMQ). Votre PC a déjà tout construit.
+
+% ==================================================================
+\newpage
+\section*{Dépannage}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright}p{5.4cm} X}
+\toprule
+\textbf{Ce que vous voyez} & \textbf{Ce qu'il faut faire} \\
+\midrule
+\og docker\fg{} n'est pas reconnu comme commande &
+  Docker Desktop n'est pas installé, ou PowerShell a été ouvert avant
+  l'installation. Fermer PowerShell et le rouvrir. \\
+\og error during connect\fg{}, \og cannot connect to the Docker daemon\fg{} ou
+\og pipe\fg{} &
+  Docker Desktop n'est pas ouvert. L'ouvrir et attendre \og Engine running\fg{}. \\
+\og no such file or directory\fg{} ou \og cannot find the path\fg{} &
+  PowerShell n'est pas dans \code{C:\textbackslash trace}. Taper
+  \code{cd C:\textbackslash trace} puis recommencer. \\
+\og env file deploy/.env not found\fg{} &
+  Le fichier des adresses n'existe pas : refaire l'étape E, point 5. \\
+\og port is already allocated\fg{} &
+  Un autre programme utilise ce port (souvent un ancien conteneur). Dans
+  Docker Desktop, arrêter les autres conteneurs, puis recommencer. \\
+Un service est \textbf{rouge} dans Consul &
+  Consul n'arrive pas à joindre ce PC : vérifier son pare-feu (sa page), que
+  le réseau est en \og Privé\fg{} et que son IP dans \code{.env} est la bonne. \\
+Un service \textbf{n'apparaît pas} dans Consul &
+  Attendre 15 secondes : chaque service attend Consul aussi longtemps
+  qu'il faut et se réinscrit tout seul. Si rien ne change, vérifier que le
+  PC 1 est démarré et que ce PC l'atteint (dernière ligne du tableau). \\
+Le journal dit \og could not connect to server\fg{} ou \og Connection refused\fg{} &
+  Le PC 2 n'est pas prêt ou son pare-feu est fermé. Vérifier le PC 2, puis
+  faire \og Arrêter\fg{} et \og Démarrer\fg{} sur le PC qui a l'erreur. \\
+Le jeu dit \og l'ordinateur des archives est occupé\fg{} &
+  Les workers (PC 5) sont arrêtés ou n'atteignent pas RabbitMQ (PC 2, port 5672). \\
+\code{http://<IP du PC 1>} affiche \og 404 page not found\fg{} &
+  Le frontend n'est pas encore inscrit dans Consul. Attendre 10 secondes, sinon
+  faire \og Arrêter\fg{} puis \og Démarrer\fg{} sur le PC 1. \\
+Une adresse IP a changé &
+  Refaire l'étape E, point 5, sur \textbf{tous} les PC, puis \og Arrêter\fg{} et
+  \og Démarrer\fg{} dans l'ordre. \\
+Tester si un autre PC est joignable &
+  \code{Test-NetConnection <IP> -Port <port>} doit afficher
+  \code{TcpTestSucceeded : True}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

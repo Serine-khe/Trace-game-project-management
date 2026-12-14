@@ -1,0 +1,806 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.25}
+
+\definecolor{codebg}{gray}{0.95}
+\definecolor{coverblue}{HTML}{1F3A4D}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible,
+  showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1
+}
+
+% \shot{fichier}{légende}{largeur}
+% Insère une capture du dossier screenshots/. Si le fichier manque, un cadre
+% gris avec le nom du fichier s'affiche, et le rapport compile quand même.
+\newcommand{\shot}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{screenshots/#1}{%
+      \fbox{\includegraphics[width=#3\linewidth]{screenshots/#1}}%
+    }{%
+      \fbox{\parbox[c][4cm][c]{#3\linewidth}{\centering\ttfamily manquant : screenshots/#1}}%
+    }
+    \caption{#2}
+  \end{figure}%
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ------------------------------------------------------------------
+% Page de garde
+\begin{titlepage}
+  \centering
+  \vspace*{0.8cm}
+  {\bfseries Université M'Hamed Bougara de Boumerdès\par}
+  \vspace{4pt}
+  {Faculté des Sciences\par}
+  \vspace{4pt}
+  {Département d'Informatique\par}
+
+  \vspace{2.6cm}
+  {\color{coverblue}\rule{0.75\linewidth}{1.4pt}\par}
+  \vspace{0.7cm}
+  {\large\bfseries\color{coverblue} Projet TP -- Module Web Avancée et Microservices\par}
+  \vspace{0.9cm}
+  {\LARGE\bfseries TRACE : un jeu d'enquête en SQL\\[4pt] construit en microservices\par}
+  \vspace{0.6cm}
+  {\normalsize Une application web découpée en services indépendants : authentification
+  par jetons, messagerie RabbitMQ, registre Consul, passerelle Traefik et
+  déploiement sur plusieurs machines\par}
+  \vspace{0.7cm}
+  {\color{coverblue}\rule{0.75\linewidth}{1.4pt}\par}
+
+  \vspace{2.6cm}
+  \raggedright
+  \textbf{Étudiants :} BENFATTOUM Meriem Salsabil, KHEDDACHE Serine Rouaida,
+  SALMI Meriem, LAMARA MED Neila, ISSAAD Aya, HASSINE Imane
+
+  \vspace{10pt}
+  \textbf{Superviseurs :} S. KADJAR \& F. TOUAZI
+
+  \vspace{10pt}
+  \textbf{Niveau :} 4\textsuperscript{e} année ingénieur, Génie Logiciel
+
+  \vspace{10pt}
+  \textbf{Dépôt logiciel :} Django REST Framework, RabbitMQ, Consul, Traefik,
+  PostgreSQL, Next.js, Docker
+
+  \vfill
+  \centering
+  {Année universitaire 2026/2027\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------
+\section{Introduction}
+
+\subsection{Qu'est-ce que TRACE ?}
+
+TRACE est un jeu qui se joue dans un navigateur web. Il sert à apprendre le SQL.
+
+Le joueur est un inspecteur de police en Algérie, en 1986. Il y a sept
+enquêtes : un tutoriel (niveau 0) et les niveaux 1 à 6. Chaque enquête a une
+petite base de données de la police : des personnes, des appels
+téléphoniques, des comptes bancaires, etc. Pour trouver le coupable, le
+joueur écrit de vraies requêtes SQL sur ces données. Chaque requête utile
+donne un indice. Quand le joueur a assez d'indices, il donne sa réponse et
+reçoit de une à trois étoiles.
+
+Le jeu existe en français et en anglais. Les joueurs ont un compte, leur
+progression est enregistrée, et un enseignant peut suivre toute la classe.
+
+\shot{01-intro-screen.jpg}{L'écran de départ. En dessous, la liste des enquêtes : un nouveau joueur ne peut ouvrir que le niveau 0, les autres niveaux ont un cadenas.}{0.8}
+
+\subsection{Ce que demande le sujet, et notre réponse}
+
+Le sujet du module demande plusieurs choses. Le tableau montre où chacune
+se trouve dans notre projet.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\linewidth}{>{\raggedright}p{5cm} X}
+\toprule
+\textbf{Ce qui est demandé} & \textbf{Ce que nous avons fait} \\
+\midrule
+Une application REST avec CRUD et des endpoints métier &
+  \textbf{game-service} : créer, lire, modifier et supprimer des enquêtes ; lancer une requête, trouver des indices, vérifier une réponse, classement. \\
+Un service séparé pour la connexion (jetons, rôles) &
+  \textbf{auth-service} : comptes, deux rôles (joueur et enseignant), jetons JWT. \\
+Une interface web avec connexion &
+  \textbf{frontend} : écran de connexion, le jeu, une page enseignant. \\
+RabbitMQ pour au moins un flux &
+  Chaque requête SQL va de game-service vers un \textbf{query-worker} en passant par RabbitMQ. \\
+Un registre Consul &
+  Chaque service s'inscrit dans Consul, avec un contrôle de santé. \\
+Un reverse proxy et répartiteur de charge Traefik &
+  Traefik lit Consul et partage le trafic entre deux copies de game-service. \\
+Chaque microservice sur son propre serveur &
+  Cinq ordinateurs, un rôle chacun (fichiers \code{deploy/server-1} à \code{server-5}). \\
+\bottomrule
+\end{tabularx}
+\caption{Les exigences du sujet et notre réponse.}
+\end{table}
+
+\subsection{Les outils utilisés}
+
+\begin{itemize}
+  \item \textbf{Back-end :} Python 3.12, Django 5.1, Django REST Framework, Simple JWT.
+  \item \textbf{Bases de données :} PostgreSQL 16 (utilisateurs et progression), SQLite (les dossiers des enquêtes).
+  \item \textbf{Messages :} RabbitMQ 3.13.
+  \item \textbf{Registre et passerelle :} Consul 1.19, Traefik 3.2.
+  \item \textbf{Front-end :} Next.js 15, React 19, TypeScript.
+  \item \textbf{Exécution :} Docker et Docker Compose.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Vue d'ensemble}
+
+\subsection{Les parties du système}
+
+L'application est découpée en quatre services. Chaque service a un seul
+rôle et peut tourner sur son propre ordinateur. Autour d'eux, il y a quatre
+programmes d'appui : un courtier de messages (RabbitMQ), un registre
+(Consul), une passerelle (Traefik) et un serveur de base de données
+(PostgreSQL).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=3.1cm, minimum height=1.1cm, align=center, font=\small, fill=white},
+  infra/.style={box, fill=gray!12},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+  dasharr/.style={-{Stealth[length=2.5mm]}, dashed, gray},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt}
+]
+\newcommand{\pc}[1]{\\[-1pt]{\scriptsize\itshape\color{gray}#1}}
+\node[box] (browser) at (0,0) {Navigateur};
+\node[infra] (traefik) at (0,-2) {Traefik (passerelle)\pc{PC 1}};
+\node[infra] (consul) at (-5,-2) {Consul (registre)\pc{PC 1}};
+
+\node[box] (front) at (-5,-4.4) {frontend\pc{PC 1}};
+\node[box] (auth) at (0,-4.4) {auth-service\pc{PC 3}};
+\node[box] (game) at (5,-4.4) {game-service $\times$2\pc{PC 4 et PC 5}};
+
+\node[infra] (pg) at (0,-7) {PostgreSQL\pc{PC 2}};
+\node[infra] (rabbit) at (5,-7) {RabbitMQ\pc{PC 2}};
+\node[box] (worker) at (5,-9.4) {query-worker $\times$2\pc{PC 5}};
+
+\draw[arr] (browser) -- (traefik);
+\draw[dasharr] (traefik) -- node[lbl, above]{lit les routes} (consul);
+\draw[arr] (traefik) -- node[lbl]{/api/auth} (auth);
+\draw[arr] (traefik.south east) -- node[lbl]{/api/game} (game.north);
+\draw[arr] (traefik.south west) -- node[lbl]{tout le reste} (front.north);
+\draw[arr] (auth) -- (pg);
+\draw[arr] (game.south west) -- (pg.north east);
+\draw[arr] (game) -- node[lbl, right]{tâche SQL} (rabbit);
+\draw[arr] (rabbit) -- node[lbl, right]{prise par un worker} (worker);
+\end{tikzpicture}
+\caption{Comment les parties communiquent. Les cases grises sont les programmes
+d'appui. Le petit texte gris dans chaque case indique sur quel ordinateur elle tourne.}
+\end{figure}
+
+Le chemin d'une requête est toujours le même :
+
+\begin{enumerate}
+  \item Le navigateur parle \textbf{uniquement} à Traefik. Il ne voit jamais les autres services.
+  \item Traefik regarde l'adresse. \code{/api/auth} va vers auth-service,
+        \code{/api/game} va vers l'un des deux game-services, et tout le reste
+        va vers le frontend.
+  \item game-service n'exécute jamais lui-même le SQL du joueur. Il envoie la
+        requête sous forme de message via RabbitMQ, et un query-worker répond.
+\end{enumerate}
+
+\subsection{Qui fait quoi}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\linewidth}{l X X}
+\toprule
+\textbf{Service} & \textbf{Son rôle} & \textbf{Ses données} \\
+\midrule
+auth-service & Inscription, connexion, jetons, rôles, liste des utilisateurs pour l'enseignant &
+  Base \code{trace\_auth} et la clé secrète de signature \\
+game-service ($\times$2) & Enquêtes, progression, réponses, étoiles, classement, outils de l'enseignant &
+  Base \code{trace\_game} \\
+query-worker ($\times$2) & Vérifier et exécuter le SQL du joueur, trouver les indices &
+  Une copie des dossiers de chaque enquête, en mémoire \\
+frontend & Les écrans du jeu et la page enseignant & Rien (il ne garde aucune donnée) \\
+\bottomrule
+\end{tabularx}
+\caption{Les quatre services.}
+\end{table}
+
+Chaque service possède ses propres données. auth-service et game-service
+utilisent deux bases différentes, et aucun service ne lit la base d'un
+autre. Si un service change sa façon de stocker ses données, les autres ne
+sont pas touchés.
+
+\subsection{Pourquoi ce découpage}
+
+\begin{itemize}
+  \item \textbf{La connexion est à part} parce que tous les autres services en
+        ont besoin, et qu'elle garde les données les plus sensibles (les mots
+        de passe et la clé de signature).
+  \item \textbf{L'exécution du SQL est à part} parce que ce SQL est tapé par
+        les joueurs. Nous ne pouvons pas lui faire confiance. Nous le gardons
+        loin des données des utilisateurs et de l'API.
+  \item \textbf{game-service a deux copies} parce que c'est lui qui reçoit le
+        plus de requêtes. Si une copie s'arrête, le jeu continue de marcher.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Les services un par un}
+
+Tous les services répondent en JSON. Chaque service HTTP a aussi une adresse
+\code{GET /health} que Consul appelle toutes les 10 secondes pour vérifier
+qu'il est en vie.
+
+\subsection{auth-service}
+
+Construit avec Django 5.1 et Simple JWT. Il stocke les comptes dans la base
+\code{trace\_auth}. Chaque compte a un rôle : \code{player} (joueur, par
+défaut) ou \code{teacher} (enseignant). Un premier compte enseignant est créé
+au démarrage du service.
+
+Quand un utilisateur se connecte, auth-service lui donne deux \emph{jetons}.
+Un jeton est un petit texte signé qui dit qui est l'utilisateur et quel est
+son rôle. Le navigateur l'envoie avec chaque requête.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+\textbf{Adresse} & \textbf{Qui peut l'appeler} & \textbf{Ce qu'elle fait} \\
+\midrule
+\code{POST /api/auth/register} & tout le monde & Crée un compte joueur, donne les jetons \\
+\code{POST /api/auth/login} & tout le monde & Vérifie le mot de passe, donne les jetons \\
+\code{POST /api/auth/refresh} & détenteur d'un jeton & Donne un nouveau jeton court \\
+\code{GET /api/auth/me} & connecté & Qui suis-je ? \\
+\code{GET /api/auth/public-key} & tout le monde & La clé publique, pour que les autres vérifient les jetons \\
+\code{GET /api/auth/users} & enseignant & Liste des utilisateurs \\
+\code{PATCH /api/auth/users/<id>} & enseignant & Change le rôle d'un utilisateur \\
+\bottomrule
+\end{tabularx}
+\caption{Les endpoints de auth-service.}
+\end{table}
+
+\shot{02-login.jpg}{L'écran de connexion.}{0.7}
+
+\subsection{game-service}
+
+Construit avec Django REST Framework. Il stocke les enquêtes, la progression
+de chaque joueur et toutes ses réponses, dans la base \code{trace\_game}.
+
+Il vérifie chaque jeton \emph{lui-même}, avec la clé publique de
+auth-service. Il trouve auth-service grâce à Consul au démarrage, télécharge
+la clé une fois, et ensuite il n'a plus besoin de lui demander quoi que ce
+soit.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+\textbf{Adresse} & \textbf{Qui} & \textbf{Ce qu'elle fait} \\
+\midrule
+\code{GET /api/game/cases} & connecté & Liste des enquêtes publiées \\
+\code{POST/PATCH/DELETE /api/game/cases} & enseignant & Créer, modifier, supprimer, publier ou cacher une enquête (CRUD) \\
+\code{POST .../cases/<id>/query} & joueur & Lancer une requête SQL (via RabbitMQ), enregistrer les indices trouvés \\
+\code{POST .../cases/<id>/derive} & joueur & Trouver les indices qui découlent des indices déjà trouvés \\
+\code{POST .../cases/<id>/conclusion} & joueur & Vérifier une réponse, donner de 1 à 3 étoiles \\
+\code{GET /api/game/progress} & joueur & Ma progression \\
+\code{GET /api/game/attempts} & joueur & Mes réponses \\
+\code{GET /api/game/progress/all} & enseignant & Progression de toute la classe \\
+\code{GET /api/game/leaderboard} & tout le monde & Joueurs classés par enquêtes résolues et étoiles \\
+\bottomrule
+\end{tabularx}
+\caption{Les principaux endpoints de game-service.}
+\end{table}
+
+\textbf{Les règles métier.} Les règles de chaque enquête (quel résultat de
+requête donne quel indice, quels indices prouvent qui est coupable) ne sont
+pas écrites dans le code. Ce sont des \emph{données} : un fichier JSON par
+enquête. Ajouter un niveau, c'est ajouter un fichier, pas modifier le
+programme.
+
+\textbf{Les niveaux se débloquent l'un après l'autre.} Un nouveau joueur ne
+peut ouvrir que le niveau 0. Chaque niveau s'ouvre quand le précédent est
+résolu. Les niveaux résolus restent ouverts, le joueur peut donc les
+rejouer. game-service le vérifie à chaque requête : si un joueur appelle un
+niveau verrouillé, il répond \code{403 Forbidden}. Un enseignant peut ouvrir
+tous les niveaux. La liste des enquêtes sur l'écran de départ (figure~1)
+montre les cadenas.
+
+\subsection{query-worker}
+
+Un petit programme Python, sans serveur web. Il prend les tâches dans
+RabbitMQ, exécute le SQL et renvoie la réponse. Il garde en mémoire une copie
+des dossiers de chaque enquête (SQLite), en français et en anglais. Il n'a
+aucun accès à PostgreSQL, il ne voit donc jamais les utilisateurs ni les mots
+de passe.
+
+\subsection{frontend}
+
+Construit avec Next.js 15, React 19 et TypeScript. Il affiche le bureau du
+détective, un vieil ordinateur de 1986, l'éditeur SQL, le carnet avec les
+indices, l'écran de connexion et la page enseignant.
+
+\shot{04-desk.jpg}{Le bureau du détective. Chaque objet ouvre une partie du jeu.}{0.85}
+
+\shot{05-sql-terminal.jpg}{Le terminal SQL sur l'ordinateur de 1986 : les tables à gauche, la requête et son résultat à droite.}{0.85}
+
+La page enseignant (\code{/teacher}) affiche le classement et la progression
+de la classe. Depuis cette page, un enseignant peut publier ou cacher une
+enquête et changer le rôle d'un utilisateur.
+
+\shot{06-teacher.jpg}{La page enseignant.}{0.85}
+
+% ------------------------------------------------------------------
+\section{Les messages avec RabbitMQ}
+
+\subsection{Quel flux, et pourquoi}
+
+Chaque requête SQL tapée par un joueur passe par RabbitMQ. Nous avons choisi
+ce flux pour trois raisons :
+
+\begin{itemize}
+  \item Le SQL vient des joueurs, nous ne lui faisons donc pas confiance.
+        L'exécuter dans un programme séparé le garde loin de l'API et des
+        données des utilisateurs.
+  \item game-service n'a pas besoin de savoir où sont les workers ni combien
+        il y en a. Il dépose simplement un message dans une file.
+  \item Si toute une classe appuie sur « Exécuter » au même moment, la file
+        garde les tâches et les workers les prennent une par une. Rien ne
+        plante.
+\end{itemize}
+
+\subsection{Comment ça marche, étape par étape}
+
+Nous utilisons un modèle appelé \textbf{RPC sur une file} : la demande part
+dans une file, et la réponse revient dans une autre.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=3cm, minimum height=1cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.5mm]}, thick}
+]
+\node[box] (g) at (0,0) {game-service};
+\node[box, fill=gray!12] (q) at (5,0.8) {file\\\code{trace.sql.jobs}};
+\node[box, fill=gray!12] (r) at (5,-0.8) {file de réponse\\privée};
+\node[box] (w) at (10,0) {query-worker};
+\draw[arr] (g) -- node[above, font=\scriptsize, sloped]{1. tâche} (q);
+\draw[arr] (q) -- node[above, font=\scriptsize, sloped]{2. prise} (w);
+\draw[arr] (w) -- node[below, font=\scriptsize, sloped]{3. réponse} (r);
+\draw[arr] (r) -- node[below, font=\scriptsize, sloped]{4. lecture} (g);
+\end{tikzpicture}
+\caption{Le trajet d'une requête SQL à travers RabbitMQ.}
+\end{figure}
+
+\begin{enumerate}
+  \item game-service vérifie le jeton, puis dépose une tâche dans la file
+        \code{trace.sql.jobs}. La tâche contient l'enquête, la langue, le SQL
+        et les tables que le joueur a le droit de lire. Elle porte aussi deux
+        étiquettes : \code{reply\_to} (où envoyer la réponse) et
+        \code{correlation\_id} (un numéro unique, pour relier la réponse à la
+        question).
+  \item Un worker libre prend la tâche. Chaque worker ne prend
+        \textbf{qu'une tâche à la fois} (\code{prefetch\_count = 1}), donc le
+        travail est partagé équitablement entre les workers.
+  \item Le worker vérifie le SQL, l'exécute, trouve les indices, et envoie la
+        réponse dans la file \code{reply\_to} avec le même
+        \code{correlation\_id}. Seulement après, il dit à RabbitMQ que la tâche
+        est terminée (\emph{acquittement}).
+  \item game-service reçoit la réponse, enregistre les indices dans la
+        progression du joueur, et envoie le résultat au navigateur.
+\end{enumerate}
+
+\subsection{Quand quelque chose se passe mal}
+
+\begin{itemize}
+  \item Une tâche attend au maximum \textbf{8 secondes}. Si aucun worker ne la
+        prend, elle est jetée (et non exécutée en retard), game-service
+        répond \code{503}, et le jeu affiche « L'ordinateur des archives est
+        occupé ».
+  \item Si un worker plante au milieu d'une tâche, il ne l'a pas acquittée,
+        donc RabbitMQ la donne à l'autre worker.
+  \item Dans notre test, 8 requêtes ont été partagées \textbf{4 et 4} entre les
+        deux workers.
+\end{itemize}
+
+\shot{07-rabbitmq.jpg}{La page web de RabbitMQ : la file \code{trace.sql.jobs} avec ses deux consommateurs (les deux workers).}{0.9}
+
+% ------------------------------------------------------------------
+\section{Trouver les services : Consul et Traefik}
+
+\subsection{L'idée}
+
+Aucun service n'a l'adresse d'un autre service écrite dans ses réglages. La
+seule adresse que tous connaissent est celle de Consul. Consul est
+l'« annuaire » du système, et Traefik construit ses routes à partir de lui.
+
+\subsection{Consul}
+
+\textbf{L'inscription.} Au démarrage, chaque service donne à Consul son nom,
+un identifiant unique (par exemple \code{game-service-1}), l'adresse IP de
+son ordinateur et son port.
+
+\textbf{Les contrôles de santé.} Consul appelle \code{/health} sur chaque
+service web toutes les 10 secondes. Les workers n'ont pas de serveur web, ils
+envoient donc à Consul un signal « je suis en vie ». Si un service reste en
+panne pendant une minute, Consul le retire.
+
+\textbf{Trouver un service.} game-service a besoin de la clé publique de
+auth-service. Il demande à Consul un auth-service en bonne santé, puis
+télécharge la clé chez lui.
+
+\shot{08-consul.jpg}{La page de Consul : tous les services sont inscrits et en bonne santé (en vert).}{0.9}
+
+\subsection{Traefik}
+
+Chaque service donne à Consul quelques étiquettes (\emph{tags}) qui disent à
+Traefik comment l'atteindre, par exemple :
+
+\begin{lstlisting}
+traefik.enable=true
+traefik.http.routers.game-service.rule=PathPrefix(`/api/game`)
+\end{lstlisting}
+
+Traefik lit Consul toutes les 5 secondes et construit ses routes :
+
+\begin{table}[H]
+\centering
+\begin{tabular}{l l l}
+\toprule
+\textbf{Adresse} & \textbf{Service} & \textbf{Copies} \\
+\midrule
+\code{/api/auth} & auth-service & 1 \\
+\code{/api/game} & game-service & 2, utilisées à tour de rôle \\
+\code{/} & frontend & 1 \\
+\bottomrule
+\end{tabular}
+\caption{Les routes de Traefik.}
+\end{table}
+
+\textbf{La répartition de charge.} Les deux copies de game-service ont le même
+nom, donc Traefik leur envoie les requêtes à tour de rôle
+(\emph{round-robin}). L'adresse \code{/api/game/health} indique quelle copie
+a répondu, ce qui permet de le voir.
+
+\textbf{Si une copie s'arrête.} Son contrôle de santé échoue, Consul la marque
+en panne, et Traefik arrête de lui envoyer des requêtes. Le jeu continue de
+marcher sur l'autre copie.
+
+\shot{09-traefik.jpg}{Le tableau de bord de Traefik : les routes qu'il a trouvées dans Consul.}{0.9}
+
+% ------------------------------------------------------------------
+\section{Sécurité}
+
+Nous avions trois problèmes à résoudre : qui a le droit de faire quoi,
+comment exécuter du SQL tapé par des inconnus, et comment empêcher les
+joueurs de tricher.
+
+\subsection{Comptes, jetons et rôles}
+
+\begin{itemize}
+  \item Les mots de passe ne sont jamais stockés en clair. Django stocke une
+        empreinte (PBKDF2).
+  \item Les jetons sont signés avec \textbf{RS256}. Cela utilise deux clés :
+        une clé \emph{privée} pour signer, et une clé \emph{publique} pour
+        vérifier.
+  \item Seul auth-service a la clé privée. game-service n'a que la clé
+        publique : il peut vérifier un jeton, mais il ne peut jamais en
+        fabriquer un. Même si quelqu'un pénétrait dans game-service, il ne
+        pourrait pas créer de faux jetons.
+  \item Le jeton court dure 60 minutes. Le jeton long (\emph{refresh token})
+        dure 7 jours et sert à obtenir un nouveau jeton court.
+  \item game-service vérifie le rôle sur chaque adresse. Un joueur qui appelle
+        une adresse réservée à l'enseignant reçoit \code{403 Forbidden}.
+\end{itemize}
+
+\subsection{Exécuter le SQL tapé par les joueurs}
+
+Chaque requête passe cinq barrières dans le worker :
+
+\begin{enumerate}
+  \item \textbf{SQLGlot} lit la requête. Une seule instruction est autorisée,
+        et ce doit être un \code{SELECT}. Tout \code{INSERT}, \code{UPDATE},
+        \code{DELETE}, \code{DROP}, \code{CREATE}, \code{ATTACH} ou
+        \code{PRAGMA} est refusé.
+  \item La base est ouverte en \textbf{lecture seule}
+        (\code{PRAGMA query\_only = ON}), donc SQLite refuse lui-même toute
+        modification.
+  \item Une requête est \textbf{arrêtée après 2 secondes}, et les résultats
+        s'arrêtent à \textbf{500 lignes}. Une mauvaise requête ne peut pas
+        bloquer le serveur.
+  \item Les données sont une \textbf{copie en mémoire}. Le worker ne peut pas
+        atteindre PostgreSQL, donc aucune requête ne peut toucher aux comptes
+        ou à la progression.
+  \item Au niveau 6, certaines tables sont \textbf{verrouillées par badge}.
+        SQLite demande l'avis de notre code avant de lire chaque table, donc
+        une table verrouillée est refusée même quand elle est cachée dans une
+        sous-requête ou un \code{WITH}.
+\end{enumerate}
+
+\shot{12-sql-refused.jpg}{Un joueur essaie \code{DROP TABLE} : la requête est refusée.}{0.85}
+
+\shot{10-access-denied.jpg}{Niveau 6 : le badge du joueur ne permet pas de lire cette table, la requête est refusée.}{0.85}
+
+\subsection{Pas de triche}
+
+\begin{itemize}
+  \item Le badge du niveau 6 est calculé par game-service à partir de ses
+        propres données, jamais à partir de ce qu'envoie le navigateur.
+  \item Un indice qui vient d'une requête n'est enregistré que si un worker le
+        signale. Le navigateur ne peut pas simplement dire « j'ai trouvé cet
+        indice ».
+  \item Quand le jeu tourne avec le serveur, le navigateur ne télécharge
+        jamais les solutions des enquêtes.
+  \item Les niveaux verrouillés sont vérifiés sur le serveur : taper l'adresse
+        d'un niveau dans le navigateur ne suffit pas pour y jouer.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Déploiement sur plusieurs ordinateurs}
+
+\subsection{Les mêmes images partout}
+
+Chaque service est une image Docker. Les mêmes images tournent sur un seul
+ordinateur ou sur cinq. Seuls quelques réglages changent : l'adresse de
+Consul, l'adresse IP de l'ordinateur, l'adresse de la base de données et
+celle de RabbitMQ.
+
+\subsection{Cinq ordinateurs}
+
+Chaque ordinateur lance un fichier du dossier \code{deploy/}. Ils partagent
+tous le même fichier de réglages, \code{deploy/.env}, qui contient les cinq
+adresses IP et les mots de passe. Ce fichier n'est pas dans Git, car il
+contient des secrets ; le dépôt contient seulement un exemple,
+\code{deploy/.env.example}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{l l X l}
+\toprule
+\textbf{PC} & \textbf{Fichier} & \textbf{Ce qui tourne dessus} & \textbf{Ports} \\
+\midrule
+1 · passerelle & \code{server-1-gateway.yml} & Consul, Traefik, frontend & 80, 8080, 8500, 3000 \\
+2 · données & \code{server-2-data.yml} & PostgreSQL, RabbitMQ & 5432, 5672, 15672 \\
+3 · auth & \code{server-3-auth.yml} & auth-service & 8001 \\
+4 · jeu & \code{server-4-game.yml} & game-service-1 & 8002 \\
+5 · worker & \code{server-5-worker.yml} & query-worker-1 et 2, game-service-2 & 8002 \\
+\bottomrule
+\end{tabularx}
+\caption{Un rôle par ordinateur.}
+\end{table}
+
+Les ordinateurs démarrent dans cet ordre, de 1 à 5. Le PC 4 prépare la base
+de données et charge les enquêtes, donc le PC 5 démarre après lui. Toutes
+les étapes, avec les commandes du pare-feu Windows, sont dans
+\code{docs/DEPLOYMENT.md}.
+
+Sur chaque ordinateur, la commande est :
+
+\begin{lstlisting}
+docker compose --env-file deploy/.env -f deploy/server-3-auth.yml up -d
+\end{lstlisting}
+
+(avec le fichier de cet ordinateur).
+
+\subsection{La preuve que ça marche}
+
+Le script \code{scripts/check-deployment.ps1} demande à Consul et à Traefik
+ce qu'ils voient. Il affiche chaque service avec l'ordinateur sur lequel il
+tourne et son état de santé, puis les routes de Traefik, puis il appelle six
+fois \code{/api/game/health} pour montrer que les deux game-services
+répondent à tour de rôle.
+
+\begin{lstlisting}
+powershell -File scripts\check-deployment.ps1 -Gateway <IP du PC 1>
+\end{lstlisting}
+
+Voici sa sortie le 13 décembre 2026, avec tout sur un seul ordinateur (les
+« machines » sont donc les adresses internes de Docker) :
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+Service      Id             Machine     Port Health
+-------      --             -------     ---- ------
+auth-service auth-service-1 172.18.0.7  8001 passing
+frontend     frontend-1     172.18.0.5  3000 passing
+game-service game-service-1 172.18.0.8  8002 passing
+game-service game-service-2 172.18.0.11 8002 passing
+query-worker query-worker-1 172.18.0.9       passing
+query-worker query-worker-2 172.18.0.10      passing
+
+6 service instances on 6 address(es)
+
+Traefik routers:
+auth-service@consulcatalog PathPrefix(`/api/auth`) enabled
+frontend@consulcatalog     PathPrefix(`/`)         enabled
+game-service@consulcatalog PathPrefix(`/api/game`) enabled
+
+Load balancing: 6 calls to /api/game/health through Traefik
+game-service-2
+game-service-1
+game-service-2
+game-service-1
+game-service-2
+game-service-1
+\end{lstlisting}
+
+Sur les cinq ordinateurs, la colonne « Machine » affiche la vraie adresse IP
+de chaque ordinateur. Nous ajouterons cette sortie le jour de la
+démonstration.
+
+\subsection{Un seul ordinateur (développement et plan de secours)}
+
+Pour le développement, une seule commande à la racine du projet lance les
+dix conteneurs sur un ordinateur :
+
+\begin{lstlisting}
+docker compose up -d --build
+\end{lstlisting}
+
+Le jeu est alors sur \code{http://localhost}. Si le réseau tombe pendant la
+démonstration, nous pouvons montrer tout le système de cette façon.
+
+% ------------------------------------------------------------------
+\section{Tests et résultats}
+
+\subsection{Ce que nous avons testé}
+
+Nous avons écrit deux scripts de test qui utilisent le vrai système, en
+passant par Traefik, comme le fait le navigateur.
+
+\textbf{Test complet (25 vérifications).} Il crée un joueur, se connecte,
+vérifie qu'un joueur ne peut pas appeler une adresse enseignant, joue des
+niveaux via l'API, vérifie les indices et les étoiles, vérifie qu'une requête
+qui modifie les données (\code{DROP TABLE}) est refusée, vérifie que les
+niveaux verrouillés répondent \code{403}, vérifie Consul (une entrée par
+service, toutes en bonne santé), et vérifie que RabbitMQ partage les tâches
+entre les deux workers.
+
+\textbf{Test du niveau 6 (11 vérifications).} Il vérifie les badges : une
+table verrouillée est refusée, même via un \code{WITH} ; un joueur ne peut
+pas débloquer un badge en envoyant un faux indice depuis le navigateur ; et
+l'enquête peut être résolue avec trois étoiles.
+
+\subsection{Résultats}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{l c}
+\toprule
+\textbf{Test} & \textbf{Résultat} \\
+\midrule
+Test complet & 25 / 25 réussis \\
+Test du niveau 6 & 11 / 11 réussis \\
+Tâches partagées entre les deux workers & 4 et 4 sur 8 \\
+Requêtes partagées entre les deux game-services & en alternance, 3 et 3 sur 6 \\
+\bottomrule
+\end{tabular}
+\caption{Résultats des tests (dernière exécution : 13 décembre 2026, sur un seul ordinateur).}
+\end{table}
+
+Nous avons aussi joué chaque niveau à la main dans le navigateur, en
+français et en anglais, avant de le considérer comme terminé.
+
+% ------------------------------------------------------------------
+\section{Les problèmes rencontrés}
+
+\begin{itemize}
+  \item \textbf{Docker sous Windows.} Docker Desktop refusait souvent de
+        démarrer, parce que Windows n'arrivait pas à supprimer d'anciens
+        fichiers laissés par Docker. Nous avons écrit un petit script,
+        \code{scripts/start-docker-windows.ps1}, qui met ces fichiers de côté
+        et relance Docker.
+  \item \textbf{Une différence de version de Python.} Retirer le contrôle des
+        tables de SQLite après chaque requête marchait avec Python 3.12, mais
+        cassait toutes les requêtes avec Python 3.10. Nous avons changé le
+        code pour installer le contrôle une seule fois et ne changer que ses
+        données à chaque tâche.
+  \item \textbf{Une faille cachée.} SQLite garde les requêtes préparées en
+        cache. Une requête préparée pour un joueur avec un badge élevé aurait
+        pu être réutilisée pour un joueur avec un badge plus bas. Nous avons
+        désactivé ce cache et écrit un test pour le vérifier.
+  \item \textbf{De vieilles entrées dans Consul.} Au début, l'identifiant du
+        service dépendait du nom du conteneur, qui change à chaque
+        redémarrage. Consul se remplissait d'entrées mortes. Maintenant,
+        chaque service a un identifiant fixe.
+  \item \textbf{De petites erreurs de routes.} Nos routes n'ont pas de barre
+        oblique à la fin (\code{/game/cases}, et non \code{/game/cases/}). Une
+        page utilisait la mauvaise forme et recevait des erreurs. Corrigé et
+        testé.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Limites et suite du travail}
+
+\begin{itemize}
+  \item \textbf{Un seul serveur de base de données et un seul RabbitMQ.} Si le
+        PC 2 s'arrête, le jeu s'arrête. Étape suivante : une réplique de
+        PostgreSQL et un cluster RabbitMQ.
+  \item \textbf{Un seul serveur Consul.} En production, Consul devrait tourner
+        sur trois ordinateurs pour survivre à une panne.
+  \item \textbf{Pas de HTTPS.} Sur le réseau de l'école, nous utilisons du
+        HTTP simple. Traefik peut obtenir des certificats HTTPS
+        automatiquement ; nous l'activerions pour un vrai déploiement.
+  \item \textbf{Des secrets dans un fichier.} Les mots de passe sont dans
+        \code{deploy/.env}. Un vrai système utiliserait un gestionnaire de
+        secrets (par exemple le stockage clé-valeur de Consul avec des règles
+        d'accès, ou Vault).
+  \item \textbf{Plus de workers si besoin.} Aujourd'hui, nous lançons deux
+        workers à la main. En ajouter, c'est simplement lancer plus de
+        conteneurs, car RabbitMQ partage le travail tout seul.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Conclusion}
+
+TRACE répond à tous les points du sujet. Il a un service REST avec CRUD et
+des endpoints métier (game-service), un service de connexion séparé avec
+jetons et rôles (auth-service), une interface web avec connexion
+(frontend), un flux RabbitMQ pour chaque requête SQL, un registre Consul
+avec des contrôles de santé, et une passerelle Traefik qui partage la charge
+entre deux copies de game-service. Chaque partie peut tourner sur son propre
+ordinateur.
+
+Notre découpage suit une idée simple : chaque service a un seul rôle et
+possède ses propres données. La partie la plus dangereuse, l'exécution du
+SQL tapé par les joueurs, est gardée dans son propre petit programme,
+derrière une file, sans aucun accès aux données des utilisateurs.
+
+% ------------------------------------------------------------------
+\appendix
+\section{Comment lancer le projet}
+
+\begin{enumerate}
+  \item Installer Docker Desktop et le démarrer.
+  \item Récupérer le code :
+\begin{lstlisting}
+git clone https://github.com/Serine-khe/Trace-game-project-management.git
+cd Trace-game-project-management
+git checkout level-0-tutorial
+\end{lstlisting}
+  \item Tout lancer sur un ordinateur :
+\begin{lstlisting}
+docker compose up -d --build
+\end{lstlisting}
+  \item Ouvrir \code{http://localhost}, créer un compte et jouer.
+  \item Pages utiles : Consul sur \code{http://localhost:8500}, Traefik sur
+        \code{http://localhost:8080}, RabbitMQ sur \code{http://localhost:15672}.
+\end{enumerate}
+
+Pour cinq ordinateurs, suivre \code{docs/DEPLOYMENT.md}.
+
+\end{document}
