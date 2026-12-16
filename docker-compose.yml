@@ -23,7 +23,9 @@ services:
       # a fixed cookie avoids a permission error on the generated one
       RABBITMQ_ERLANG_COOKIE: trace-rabbitmq-cookie
     volumes: ["rabbitdata:/var/lib/rabbitmq"]
-    ports: ["5672:5672", "15672:15672"]
+    # Only the dashboard is published: the services reach RabbitMQ (5672) inside
+    # Docker's network, so a RabbitMQ installed on the PC does not get in the way.
+    ports: ["15672:15672"]
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s

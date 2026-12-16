@@ -13,7 +13,8 @@ from __future__ import annotations
 import os
 import socket
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
@@ -175,8 +176,10 @@ class AttemptViewSet(viewsets.ReadOnlyModelViewSet):
 def leaderboard(_request):
     rows = (
         Progress.objects.values("user_id", "username")
-        .annotate(stars=Sum("best_stars"), solved=Count("id", filter=Q(solved=True)))
-        .order_by("-stars", "-solved", "username")[:50]
+        .annotate(stars=Coalesce(Sum("best_stars"), Value(0)), solved=Count("id", filter=Q(solved=True)))
+        # Cases solved first, then stars. Coalesce: a player with no stars yet counts 0,
+        # not NULL (PostgreSQL puts NULL first in a descending sort).
+        .order_by("-solved", "-stars", "username")[:50]
     )
     return Response(list(rows))
 
