@@ -6,6 +6,7 @@ Run it against the one-machine stack (docker compose up -d at the repository roo
 or against the 5-PC deployment:
     TRACE_URL=http://<gateway-ip> python backend/tests/e2e.py
 (On the 5-PC deployment, the "unlock" step needs docker on the game PC and is skipped.)
+If the teacher password is not teacher123: TRACE_TEACHER_PASSWORD=... python backend/tests/e2e.py
 """
 import collections
 import os
@@ -102,7 +103,7 @@ check("leaderboard has the player", any(x["username"] == name for x in lb))
 check("leaderboard: most cases solved first", [x["solved"] for x in lb] == sorted((x["solved"] for x in lb), reverse=True))
 
 # Teacher
-r = requests.post(f"{B}/api/auth/login", json={"username": "teacher", "password": "teacher123"}, timeout=10)
+r = requests.post(f"{B}/api/auth/login", json={"username": os.environ.get("TRACE_TEACHER_USER", "teacher"), "password": os.environ.get("TRACE_TEACHER_PASSWORD", "teacher123")}, timeout=10)
 check("teacher login", r.status_code == 200)
 T = {"Authorization": f"Bearer {r.json().get('access', '')}"}
 check("teacher sees class progress", requests.get(f"{B}/api/game/progress/all", headers=T, timeout=10).status_code == 200)

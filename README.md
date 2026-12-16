@@ -4,6 +4,10 @@
 d'inspecteur, lit le dossier, interroge les archives de la police **en SQL**, réunit les
 preuves dans son carnet et désigne le coupable. Le jeu est en **français et en anglais**.
 
+**Jouer en ligne : https://trace-game.spaincentral.cloudapp.azure.com**
+(toute l'architecture microservices tourne sur un serveur Azure ; créez un compte joueur
+pour commencer). Le jeu est conçu pour un ordinateur ou une tablette à l'horizontale.
+
 Projet de groupe pour deux modules : **Web Avancée et Microservices** (WAMS) et
 **Gestion de projet**.
 
@@ -91,6 +95,14 @@ Arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les données).
 
 Sous Windows, si Docker Desktop refuse de démarrer (« The file cannot be accessed by the
 system ») : `powershell -ExecutionPolicy Bypass -File scripts\start-docker-windows.ps1`.
+
+### En ligne (serveur Azure)
+
+La version en ligne est la même pile `docker compose`, sur une machine virtuelle Ubuntu
+(Azure for Students). Seul ce qui est propre au serveur reste hors du dépôt : le fichier
+`.env` (clés secrètes, mot de passe enseignant) et un `docker-compose.override.yml`
+(HTTPS par Let's Encrypt dans Traefik, tableaux de bord accessibles seulement par tunnel
+SSH, redémarrage automatique des services). Seul le port 443 (et 80, redirigé) est ouvert.
 
 ### Un service par ordinateur (5 PC)
 

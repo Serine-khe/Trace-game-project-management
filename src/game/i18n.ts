@@ -294,6 +294,12 @@ const UI = {
   signUpFailed: { en: "Could not create the account: {x}", fr: "Impossible de créer le compte : {x}" },
   logout: { en: "Sign out", fr: "Se déconnecter" },
   teacherPanel: { en: "Teacher", fr: "Enseignant" },
+  phoneTitle: { en: "TRACE is played on a computer", fr: "TRACE se joue sur ordinateur" },
+  phoneText: {
+    en: "The police terminal needs a wide screen and a keyboard. Turn your phone sideways, or open the game on a computer or a tablet.",
+    fr: "Le terminal de la police demande un grand écran et un clavier. Tourne ton téléphone, ou ouvre le jeu sur un ordinateur ou une tablette.",
+  },
+  phoneContinue: { en: "Continue anyway", fr: "Continuer quand même" },
 } satisfies Record<string, Pair>;
 
 export type UIKey = keyof typeof UI;

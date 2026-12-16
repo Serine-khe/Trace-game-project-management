@@ -32,7 +32,7 @@ export const LEVEL_6: Localizable<CaseDefinition> = {
       en: "“Nadir here. Ammi Slimane will not answer this phone again. Now it is me. What do you need?”",
       fr: "« Ici Nadir. Ammi Slimane ne répondra plus à ce téléphone. Maintenant, c'est moi. Tu as besoin de quoi ? »",
     },
-    image: null,
+    image: "/art/nadir.webp",
     voiceRate: 0.86,
   },
 
@@ -106,6 +106,7 @@ export const LEVEL_6: Localizable<CaseDefinition> = {
       id: "office",
       title: { en: "The second floor at night", fr: "Le deuxième étage la nuit" },
       scene: "building",
+      image: "evidence/level6.webp",
       caption: { en: "Hocine's photo: one window still lit at 23:00.", fr: "La photo de Hocine : une fenêtre encore allumée à 23 h." },
       back: { en: "Second floor, the deputy manager's office.", fr: "Deuxième étage, le bureau du directeur adjoint." },
     },

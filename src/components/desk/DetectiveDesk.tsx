@@ -360,12 +360,12 @@ export function DetectiveDesk() {
         <div className={`desk-blackout ${zooming ? "on" : ""}`} />
       </div>
 
-      <div className="desk-hud" style={{ top: 14, left: 14 }}>
+      <div className="desk-hud desk-hud--left" style={{ top: 14, left: 14 }}>
         <div className="hud-plate">
           <strong>TRACE</strong> · {caseDef.title.toUpperCase()}
         </div>
       </div>
-      <div className="desk-hud" style={{ top: 14, right: 14 }}>
+      <div className="desk-hud desk-hud--right" style={{ top: 14, right: 14 }}>
         <span className="hud-btn" aria-live="polite">
           {t("clues")} · {clueCount}
           {state.solved ? ` · ${t("closed")}` : ""}

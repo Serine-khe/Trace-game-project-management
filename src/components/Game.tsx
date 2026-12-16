@@ -96,6 +96,27 @@ function DeskTabs() {
   );
 }
 
+/** On a phone held upright the desk and the terminal are too small to play:
+ *  say so (CSS shows this only below 600px wide, in portrait). */
+function PhoneNotice() {
+  const { t } = useGame();
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+  return (
+    <div className="phone-notice" role="dialog" aria-modal="true" aria-labelledby="phone-notice-title">
+      <div className="phone-notice__card">
+        <div className="phone-notice__icon" aria-hidden>⟲</div>
+        <h2 id="phone-notice-title">{t("phoneTitle")}</h2>
+        <p>{t("phoneText")}</p>
+        <LangSwitch className="hud-btn" />
+        <button type="button" className="phone-notice__continue" onClick={() => setDismissed(true)}>
+          {t("phoneContinue")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Shell() {
   const { state } = useGame();
   return (
@@ -106,6 +127,7 @@ function Shell() {
       <Toasts />
       <CaseGate />
       {!state.introSeen && <Intro />}
+      {state.introSeen && <PhoneNotice />}
     </>
   );
 }
