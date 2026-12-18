@@ -1,7 +1,11 @@
+import { useState } from "react";
 import type { PersonProfile } from "@/game/types";
 
-/** Procedural amber line-art portrait for the personnel files. */
-export function Mugshot({ person }: { person: PersonProfile }) {
+/** Personnel-file portrait: the ID photo `photo` if that file exists, otherwise a
+ *  procedural amber line-art portrait. Both sit on the same height chart and placard. */
+export function Mugshot({ person, photo }: { person: PersonProfile; photo?: string }) {
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const showPhoto = Boolean(photo) && !photoFailed;
   const p = person.portrait;
   const fill = `rgba(242,180,90,${0.1 + (1 - p.tone) * 0.5})`;
   const stroke = "#f2b45a";
@@ -16,6 +20,19 @@ export function Mugshot({ person }: { person: PersonProfile }) {
           </text>
         </g>
       ))}
+      {showPhoto && (
+        <image
+          href={photo}
+          x="18"
+          y="18"
+          width="124"
+          height="142"
+          preserveAspectRatio="xMidYMid slice"
+          onError={() => setPhotoFailed(true)}
+        />
+      )}
+      {!showPhoto && (
+      <g>
       {/* shoulders */}
       <path d="M22 190 Q26 140 80 134 Q134 140 138 190 Z" fill={fill} stroke={stroke} strokeWidth="1.6" />
       <path d="M66 136 L80 158 L94 136" fill="none" stroke={stroke} strokeWidth="1.4" />
@@ -46,6 +63,8 @@ export function Mugshot({ person }: { person: PersonProfile }) {
           <circle cx="90" cy="86" r="7" />
           <path d="M77 86 H83" />
         </g>
+      )}
+      </g>
       )}
       {/* placard */}
       <rect x="44" y="160" width="72" height="24" fill="#120b05" stroke={stroke} />

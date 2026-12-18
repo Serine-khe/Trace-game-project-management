@@ -45,7 +45,8 @@ export function PeopleApp() {
       <div className="os-scroll p-5">
         <div className="grid grid-cols-[150px_1fr] gap-6 max-md:grid-cols-1">
           <div className="max-w-[150px]">
-            <Mugshot person={person} />
+            {/* ID photo: public/art/people/<case id>-<person id>.webp (drawn portrait if missing) */}
+            <Mugshot key={`${caseDef.id}-${person.id}`} person={person} photo={`/art/people/${caseDef.id}-${person.id}.webp`} />
           </div>
           <div>
             <div className="os-h">{person.name.toUpperCase()}</div>
